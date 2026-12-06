@@ -25,7 +25,7 @@ github.com/caddy-dns/cloudflare
 github.com/caddy-dns/route53
 github.com/caddy-dns/digitalocean
 github.com/caddy-dns/duckdns
-github.com/caddy-dns/hetzner
+github.com/caddy-dns/hetzner/v2
 github.com/caddy-dns/vultr
 github.com/caddy-dns/porkbun
 github.com/caddy-dns/powerdns
@@ -59,5 +59,11 @@ cel_go_version="$(go list -m -f '{{if .Replace}}{{.Replace.Version}}{{end}}' git
 if [ -n "$cel_go_version" ]; then
   set -- "$@" --replace "github.com/google/cel-go=github.com/google/cel-go@$cel_go_version"
 fi
+
+# xcaddy resolves plugins in a new module, so transitive security pins in this
+# go.mod must also be passed to its generated build, not only downloaded here
+# (verified: without this, the built binary still embeds the old version).
+compress_version="$(module_version github.com/klauspost/compress)"
+set -- "$@" --replace "github.com/klauspost/compress=github.com/klauspost/compress@$compress_version"
 
 GOOS="$TARGETOS" GOARCH="$TARGETARCH" xcaddy build "$@" --output /usr/bin/caddy

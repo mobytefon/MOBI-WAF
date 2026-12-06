@@ -3666,6 +3666,14 @@ const spec = {
         },
         required: ["path"],
       },
+      PathAccessListRule: {
+        type: "object",
+        properties: {
+          path: { type: "string", example: "/wp-admin/*", description: "Caddy path pattern; starts with / and has no { or }" },
+          accessListId: { type: "integer", description: "An access list other than Blocked sources" },
+        },
+        required: ["path", "accessListId"],
+      },
       PathBlockRule: {
         type: "object",
         description: "Block a request path with a static response (no proxying)",
@@ -3728,6 +3736,12 @@ const spec = {
           locationRules: { type: "array", items: { $ref: "#/components/schemas/LocationRule" }, description: "Path-based routing rules (routes specific paths to different upstreams)" },
           pathAllows: { type: "array", items: { $ref: "#/components/schemas/PathAllowRule" }, description: "Paths that bypass any matching Path Block and reach the upstream (evaluated first)" },
           pathBlocks: { type: "array", items: { $ref: "#/components/schemas/PathBlockRule" }, description: "Paths blocked with a static response" },
+          pathAccessLists: {
+            type: "array",
+            maxItems: 100,
+            items: { $ref: "#/components/schemas/PathAccessListRule" },
+            description: "Access lists applied to some paths only, on top of accessListId: a request to a matching path must pass each matching list's rules and Basic Auth. A list that no longer exists denies the path. On input, an empty array or null removes them all",
+          },
           pathRewrites: { type: "array", items: { $ref: "#/components/schemas/PathRewriteRule" }, description: "Internal URI rewrites applied before proxying" },
           rateLimit: { oneOf: [{ $ref: "#/components/schemas/ProxyHostRateLimit" }, { type: "null" }], description: "Per-host rate limiting; null inherits the global defaults" },
           tags: { $ref: "#/components/schemas/HostTags" },
@@ -3772,6 +3786,12 @@ const spec = {
           locationRules: { type: "array", items: { $ref: "#/components/schemas/LocationRule" }, description: "Path-based routing rules (routes specific paths to different upstreams)" },
           pathAllows: { type: "array", items: { $ref: "#/components/schemas/PathAllowRule" }, description: "Paths that bypass any matching Path Block and reach the upstream (evaluated first)" },
           pathBlocks: { type: "array", items: { $ref: "#/components/schemas/PathBlockRule" }, description: "Paths blocked with a static response" },
+          pathAccessLists: {
+            type: "array",
+            maxItems: 100,
+            items: { $ref: "#/components/schemas/PathAccessListRule" },
+            description: "Access lists applied to some paths only, on top of accessListId: a request to a matching path must pass each matching list's rules and Basic Auth. A list that no longer exists denies the path. On input, an empty array or null removes them all",
+          },
           pathRewrites: { type: "array", items: { $ref: "#/components/schemas/PathRewriteRule" }, description: "Internal URI rewrites applied before proxying" },
           rateLimit: {
             oneOf: [{ $ref: "#/components/schemas/ProxyHostRateLimit" }, { type: "null" }],
@@ -4953,6 +4973,7 @@ const spec = {
           name: { type: "string" },
           type: { type: "string", enum: ["email", "slack", "teams", "webhook", "pagerduty", "ntfy", "telegram"] },
           enabled: { type: "boolean" },
+          isDefault: { type: "boolean", description: "Default channels are notified automatically by rules with useDefaultChannels enabled" },
           config: {
             description: "Non-secret settings of the channel type; credentials appear only as has* flags.",
             oneOf: [
@@ -4993,7 +5014,7 @@ const spec = {
           createdAt: { type: "string", format: "date-time" },
           updatedAt: { type: "string", format: "date-time" },
         },
-        required: ["id", "name", "type", "enabled", "config", "lastDeliveryAt", "lastDeliveryError", "createdAt", "updatedAt"],
+        required: ["id", "name", "type", "enabled", "isDefault", "config", "lastDeliveryAt", "lastDeliveryError", "createdAt", "updatedAt"],
       },
       AlertChannelConfigInput: {
         type: "object",
@@ -5030,6 +5051,7 @@ const spec = {
           name: { type: "string", maxLength: 100 },
           type: { type: "string", enum: ["email", "slack", "teams", "webhook", "pagerduty", "ntfy", "telegram"] },
           enabled: { type: "boolean", default: true },
+          isDefault: { type: "boolean", default: false },
           config: { $ref: "#/components/schemas/AlertChannelConfigInput" },
         },
         required: ["name", "type", "config"],
@@ -5040,6 +5062,7 @@ const spec = {
         properties: {
           name: { type: "string", maxLength: 100 },
           enabled: { type: "boolean" },
+          isDefault: { type: "boolean" },
           config: { $ref: "#/components/schemas/AlertChannelConfigInput" },
         },
       },
@@ -5085,6 +5108,7 @@ const spec = {
           enabled: { type: "boolean" },
           params: { $ref: "#/components/schemas/AlertRuleParams" },
           channelIds: { type: "array", items: { type: "integer" } },
+          useDefaultChannels: { type: "boolean", description: "When true, notifies every enabled default channel instead of channelIds" },
           cooldownMinutes: { type: "integer", description: "Minimum time between two firing notifications for the same subject" },
           notifyOnResolve: { type: "boolean", description: "Send a notice when the condition clears (PagerDuty incidents are always resolved)" },
           explain: { type: "boolean", description: "Append an AI-generated explanation (AI analyst)" },
@@ -5123,7 +5147,7 @@ const spec = {
           createdAt: { type: "string", format: "date-time" },
           updatedAt: { type: "string", format: "date-time" },
         },
-        required: ["id", "name", "type", "enabled", "params", "channelIds", "cooldownMinutes", "notifyOnResolve", "explain", "scope", "scopeLabel", "forMinutes", "firing", "pending", "lastFiredAt", "mute", "createdAt", "updatedAt"],
+        required: ["id", "name", "type", "enabled", "params", "channelIds", "useDefaultChannels", "cooldownMinutes", "notifyOnResolve", "explain", "scope", "scopeLabel", "forMinutes", "firing", "pending", "lastFiredAt", "mute", "createdAt", "updatedAt"],
       },
       AlertSilence: {
         type: "object",
@@ -5212,6 +5236,7 @@ const spec = {
           enabled: { type: "boolean", default: true },
           params: { $ref: "#/components/schemas/AlertRuleParams" },
           channelIds: { type: "array", items: { type: "integer" }, maxItems: 20 },
+          useDefaultChannels: { type: "boolean", default: false },
           cooldownMinutes: { type: "integer", minimum: 0, maximum: 10080, default: 60 },
           notifyOnResolve: { type: "boolean", default: true },
           explain: { type: "boolean", default: false },
@@ -5234,6 +5259,7 @@ const spec = {
           enabled: { type: "boolean" },
           params: { $ref: "#/components/schemas/AlertRuleParams" },
           channelIds: { type: "array", items: { type: "integer" }, maxItems: 20 },
+          useDefaultChannels: { type: "boolean" },
           cooldownMinutes: { type: "integer", minimum: 0, maximum: 10080 },
           notifyOnResolve: { type: "boolean" },
           explain: { type: "boolean" },

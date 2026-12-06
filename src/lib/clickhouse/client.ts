@@ -89,7 +89,7 @@ export function getClient(): ClickHouseClient {
 
 const TRAFFIC_EVENTS_DDL = `
 CREATE TABLE IF NOT EXISTS traffic_events (
-    ts           DateTime          CODEC(Delta, ZSTD),
+    ts           DateTime('UTC')   CODEC(Delta, ZSTD),
     client_ip    String            CODEC(ZSTD(3)),
     country_code LowCardinality(Nullable(String)),
     host         LowCardinality(String) DEFAULT '' CODEC(ZSTD(3)),
@@ -123,7 +123,7 @@ const WAF_TX_ID_DEFAULT = `JSONExtractString(ifNull(raw_data, ''), 'transaction'
 
 const WAF_EVENTS_DDL = `
 CREATE TABLE IF NOT EXISTS waf_events (
-    ts           DateTime          CODEC(Delta, ZSTD),
+    ts           DateTime('UTC')   CODEC(Delta, ZSTD),
     host         LowCardinality(String) DEFAULT '' CODEC(ZSTD(3)),
     client_ip    String            CODEC(ZSTD(3)),
     country_code LowCardinality(Nullable(String)),
@@ -143,8 +143,12 @@ SETTINGS index_granularity = 8192
 `;
 
 // Migrations applied to existing tables on startup (idempotent MODIFY COLUMN).
+// Do not change an existing ts column's timezone here. toYYYYMM(ts) is its
+// partition key: an in-place UTC cast leaves old local-month partition IDs
+// behind and range pruning can hide boundary rows. Numeric epoch inserts are
+// safe for legacy DateTime columns too; retain their existing interpretation.
+// New tables explicitly use UTC, and migrations must not erase that metadata.
 const TRAFFIC_EVENTS_MIGRATIONS = [
-  `ALTER TABLE traffic_events MODIFY COLUMN ts DateTime CODEC(Delta, ZSTD)`,
   `ALTER TABLE traffic_events MODIFY COLUMN client_ip String CODEC(ZSTD(3))`,
   `ALTER TABLE traffic_events MODIFY COLUMN country_code LowCardinality(Nullable(String))`,
   `ALTER TABLE traffic_events MODIFY COLUMN host LowCardinality(String) DEFAULT '' CODEC(ZSTD(3))`,
@@ -167,7 +171,6 @@ const TRAFFIC_EVENTS_MIGRATIONS = [
 ];
 
 const WAF_EVENTS_MIGRATIONS = [
-  `ALTER TABLE waf_events MODIFY COLUMN ts DateTime CODEC(Delta, ZSTD)`,
   `ALTER TABLE waf_events MODIFY COLUMN host LowCardinality(String) DEFAULT '' CODEC(ZSTD(3))`,
   `ALTER TABLE waf_events MODIFY COLUMN client_ip String CODEC(ZSTD(3))`,
   `ALTER TABLE waf_events MODIFY COLUMN country_code LowCardinality(Nullable(String))`,
@@ -358,27 +361,38 @@ export interface WafEventRow {
   tx_id?: string;
 }
 
+/**
+ * DateTime stores UInt32 epoch seconds. Rows outside that range are dropped,
+ * not wrapped; throwing would fail the whole batch and the parser would re-read
+ * the same lines on every pass.
+ */
+function withEventEpochs<T extends { ts: number }>(rows: T[], table: string): T[] {
+  const valid = rows.filter(r => Number.isFinite(r.ts) && r.ts >= 0 && r.ts < 0x1_0000_0000);
+  if (valid.length < rows.length) console.warn(`[clickhouse] skipped ${rows.length - valid.length} ${table} rows with an invalid timestamp`);
+  return valid.map(r => ({ ...r, ts: Math.floor(r.ts) }));
+}
+
 export async function insertTrafficEvents(rows: TrafficEventRow[]): Promise<void> {
   if (!analyticsConfigured || rows.length === 0) return;
   const ch = getWriteClient();
-  // Convert unix timestamp to ClickHouse DateTime string
-  const values = rows.map(r => ({
+  // Numeric Unix seconds are unambiguous even before an existing table is migrated.
+  const values = withEventEpochs(rows, 'traffic_events').map(r => ({
     ...r,
-    ts: new Date(r.ts * 1000).toISOString().replace('T', ' ').slice(0, 19),
     is_blocked: r.is_blocked ? 1 : 0,
     is_rate_limited: r.is_rate_limited ? 1 : 0,
   }));
+  if (values.length === 0) return;
   await ch.insert({ table: 'traffic_events', values, format: 'JSONEachRow' });
 }
 
 export async function insertWafEvents(rows: WafEventRow[]): Promise<void> {
   if (!analyticsConfigured || rows.length === 0) return;
   const ch = getWriteClient();
-  const values = rows.map(r => ({
+  const values = withEventEpochs(rows, 'waf_events').map(r => ({
     ...r,
-    ts: new Date(r.ts * 1000).toISOString().replace('T', ' ').slice(0, 19),
     blocked: r.blocked ? 1 : 0,
   }));
+  if (values.length === 0) return;
   await ch.insert({ table: 'waf_events', values, format: 'JSONEachRow' });
 }
 
