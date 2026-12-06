@@ -14,7 +14,7 @@ Nothing changes until you add the rules below to the WAF custom directives.
 1. Put the model in a directory of its own on the server, as the user that runs Docker. The released bundle is in the `model/` directory of [mobytefon/argus-sidecar](https://github.com/mobytefon/argus-sidecar/tree/main/model): `model.onnx`, `tokenizer.json`, `config.json`, `preprocess.py` and `inference_cpu.py`.
 
    ```sh
-   git clone --depth 1 --branch v0.2.2 https://github.com/mobytefon/argus-sidecar.git /tmp/argus-sidecar
+   git clone --depth 1 --branch v0.2.3 https://github.com/mobytefon/argus-sidecar.git /tmp/argus-sidecar
    mkdir -p ~/argus-model
    cp /tmp/argus-sidecar/model/{model.onnx,tokenizer.json,config.json,preprocess.py,inference_cpu.py} ~/argus-model/
    # Rootful Docker only (Docker Desktop, WSL with Docker Desktop): make it readable by everyone
@@ -34,7 +34,7 @@ Nothing changes until you add the rules below to the WAF custom directives.
    docker compose logs argus-sidecar | grep listening
    ```
 
-   The sidecar image is `ghcr.io/mobytefon/argus-sidecar:v0.2.2` (`ARGUS_SIDECAR_VERSION` picks another tag). If it cannot be pulled, Compose builds it from the repository.
+   The sidecar image is `ghcr.io/mobytefon/argus-sidecar:v0.2.3` (`ARGUS_SIDECAR_VERSION` picks another tag). If it cannot be pulled, Compose builds it from the repository.
 
 4. Turn the WAF on with **Load OWASP CRS** (the CRS turns on request-body access, which `mlcheck` needs), then add the **detect** rules below to the global WAF custom directives, or to one host's.
 
