@@ -42,6 +42,8 @@ const NEW_FILE_KINDS = [
 type NewFileKind = (typeof NEW_FILE_KINDS)[number]["value"];
 
 const LINE_HEIGHT = 20;
+// Vertical padding of the editor (py-2.5 twice), its border and a horizontal scrollbar.
+const EDITOR_CHROME = 20 + 2 + 18;
 
 const keyOf = (ref: WafRuleRef) => `${ref.source}:${ref.name}`;
 
@@ -61,7 +63,8 @@ export default function WafRuleFilesClient({ tree, canWrite, isSlave }: { tree: 
   const [newName, setNewName] = useState("");
   const [newKind, setNewKind] = useState<NewFileKind>("before");
   const [showNew, setShowNew] = useState(false);
-  const scroller = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLTextAreaElement>(null);
+  const gutter = useRef<HTMLDivElement>(null);
   const pendingLine = useRef<number | null>(null);
 
   const hostMode = tree.dir !== null;
@@ -393,22 +396,32 @@ export default function WafRuleFilesClient({ tree, canWrite, isSlave }: { tree: 
                   </>
                 )}
               </div>
-              <div ref={scroller} className="flex max-h-[70vh] overflow-auto rounded-lg border bg-background focus-within:ring-2 focus-within:ring-ring">
-                <div aria-hidden="true" className="sticky left-0 flex min-w-12 flex-none flex-col self-start border-r bg-muted py-2.5 text-right font-mono text-xs leading-5 text-muted-foreground">
-                  {lines.map((_, index) => (
-                    <span key={index} className="px-2.5">{index + 1}</span>
-                  ))}
+              {/* The textarea scrolls by itself; the line numbers follow its scrollTop. */}
+              <div
+                className="flex overflow-hidden rounded-lg border bg-background focus-within:ring-2 focus-within:ring-ring"
+                style={{ height: `min(70vh, ${(lines.length + 1) * LINE_HEIGHT + EDITOR_CHROME}px)` }}
+              >
+                <div ref={gutter} aria-hidden="true" className="min-w-12 flex-none overflow-hidden border-r bg-muted">
+                  {/* Bottom padding: room for the textarea's horizontal scrollbar. */}
+                  <div className="flex flex-col pt-2.5 pb-10 text-right font-mono text-xs leading-5 text-muted-foreground">
+                    {lines.map((_, index) => (
+                      <span key={index} className="px-2.5">{index + 1}</span>
+                    ))}
+                  </div>
                 </div>
                 <label htmlFor="waf-rule-file" className="sr-only">Rule file content</label>
                 <textarea
                   id="waf-rule-file"
+                  ref={scroller}
                   wrap="off"
                   spellCheck={false}
                   readOnly={readOnlyView}
-                  rows={lines.length + 1}
                   value={open.content}
                   onChange={(event) => setOpen({ ...open, content: event.target.value })}
-                  className="min-w-0 flex-1 resize-none overflow-x-auto overflow-y-hidden whitespace-pre bg-transparent px-3 py-2.5 font-mono text-[13px] leading-5 outline-none"
+                  onScroll={(event) => {
+                    if (gutter.current) gutter.current.scrollTop = event.currentTarget.scrollTop;
+                  }}
+                  className="h-full min-w-0 flex-1 resize-none overflow-auto whitespace-pre bg-transparent px-3 py-2.5 font-mono text-[13px] leading-5 outline-none"
                 />
               </div>
               <span className="text-xs text-muted-foreground">
