@@ -6,6 +6,7 @@ import { type WafSettings } from "./settings";
 import { type WafHostConfig } from "./models/proxy-hosts";
 import { crsTuningDirectives, resolveWafTuning, WAF_TUNING_KEYS, type WafTuningSettings } from "./waf-tuning";
 import { buildExclusionDirectives, type WafExclusionRule } from "./waf-exclusions";
+import { crsIncludeDirectives } from "./waf-host-rules";
 
 // ---------------------------------------------------------------------------
 // Request body limits
@@ -1040,13 +1041,14 @@ export function buildWafHandler(
   // custom_directives allowlist below exists to reject. Clamp to Coraza's three
   // real values and fall back to the safe one.
   const engineMode = waf.mode === 'Off' || waf.mode === 'DetectionOnly' ? waf.mode : 'On';
+  // MOBI-WAF: embedded CRS, or the rule clones mounted from the host (waf-host-rules.ts).
+  const crs = crsIncludeDirectives();
 
   if (waf.load_owasp_crs) {
     // @-prefixed paths resolve from the embedded coraza-coreruleset filesystem,
     // which is only mounted when load_owasp_crs is true.
     parts.push(
-      'Include @coraza.conf-recommended',
-      'Include @crs-setup.conf.example',
+      ...crs.setup,
       // After coraza.conf-recommended picks JSON and XML, before the CRS forces a body variable.
       RAW_BODY_RULE,
       // The tuning SecActions set tx variables the CRS only defaults when unset.
@@ -1055,9 +1057,11 @@ export function buildWafHandler(
       ...exclusionDirectives.rules,
       // Custom phase 1 allow rules (e.g. trusted LAN ranges) must precede the CRS.
       ...earlyAllowRules,
-      'Include @owasp_crs/*.conf',
+      ...crs.beforeRules,
+      ...crs.rules,
       // Before any SecRuleRemoveById: updating a removed rule fails the config.
       ...tuning.afterRules,
+      ...crs.afterRules,
     );
   } else {
     parts.push(...exclusionDirectives.rules, ...earlyAllowRules);
@@ -1121,9 +1125,9 @@ export function buildWafHandler(
 
   const handler: Record<string, unknown> = {
     handler: 'waf',
-    directives: reconcileInMemoryBodyLimit(parts.join('\n'), waf.load_owasp_crs),
+    directives: reconcileInMemoryBodyLimit(waf.load_owasp_crs ? crs.rewrite(parts.join('\n')) : parts.join('\n'), waf.load_owasp_crs),
   };
-  if (waf.load_owasp_crs) handler.load_owasp_crs = true;
+  if (waf.load_owasp_crs && crs.embedded) handler.load_owasp_crs = true;
   return handler;
 }
 

@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { composeBuildFlags } from './helpers/e2e-stack';
+import { wafRulesComposeEnv } from './helpers/e2e-waf-rules';
 
 const COMPOSE_ARGS = [
   'compose',
@@ -15,7 +16,7 @@ export const AUTH_FILE = resolve(AUTH_DIR, 'admin.json');
 const MAX_WAIT_MS = 180_000;
 const POLL_INTERVAL_MS = 3_000;
 // No CLICKHOUSE_PASSWORD — analytics should be disabled
-const ENV = { ...process.env };
+const ENV = { ...process.env, ...wafRulesComposeEnv() };
 
 async function waitForHealth(): Promise<void> {
   const start = Date.now();

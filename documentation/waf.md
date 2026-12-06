@@ -97,6 +97,8 @@ In the event log, credential header values (`Authorization`, `Cookie`, `Set-Cook
 
 SecLang directives (`SecRule`, `SecAction`, `SecMarker`, `SecDefaultAction` and the body limit directives) run after the Core Rule Set on every host that follows or merges with the global settings. Lines that could read files, run programs or switch the WAF off are left out, and the page lists them before you save. Use ids from 9000 up; the Core Rule Set uses 900000 to 999999.
 
+MOBI-WAF loads the Core Rule Set from git clones on the host and also loads CRS plugin files, where any SecLang is allowed: see [WAF rules from the host](waf-host-rules.md).
+
 A rule with `phase:1` and the `allow` action (for example to trust a LAN range) is placed before the Core Rule Set instead, so it skips the rules after it. It is the only kind of custom rule that runs first.
 
 ```

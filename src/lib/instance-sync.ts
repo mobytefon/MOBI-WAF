@@ -96,6 +96,8 @@ export type SyncSettings = {
   crowdsec?: unknown | null;
   /** CrowdSec whitelists (src/lib/models/crowdsec-whitelists.ts), for the slaves' log processors. Optional for older masters. */
   crowdsec_whitelists?: unknown | null;
+  /** MOBI-WAF: WAF rule files edited from the dashboard (src/lib/waf-rule-files.ts). */
+  waf_rules?: unknown | null;
   /**
    * White-label branding with its logos (ee/white-label). Replicas serve the
    * forward-auth portal and sign-in pages too. Optional for older masters.
@@ -735,7 +737,7 @@ const SYNC_SETTING_ORDER = [
  * configuration revisions (ee/fleet) or history: they always come from the
  * master's current settings, also when a stored revision is promoted.
  */
-const LIVE_SYNC_SETTINGS = ["white_label", "crowdsec_whitelists"] as const;
+const LIVE_SYNC_SETTINGS = ["white_label", "crowdsec_whitelists", "waf_rules"] as const;
 
 async function readLiveSyncSource(): Promise<SyncSource> {
   const [certRows, caCertRows, issuedClientCertRows, accessListRows, accessEntryRows, accessRuleRows, proxyRows, l4Rows, wafExclusionRows] = await Promise.all([
@@ -772,6 +774,7 @@ async function readLiveSyncSource(): Promise<SyncSource> {
     certificate_storage: await getSetting("certificate_storage"),
     white_label: await getSetting(WHITE_LABEL_SETTING_KEY),
     crowdsec_whitelists: await getSetting("crowdsec_whitelists"),
+    waf_rules: await getSetting("waf_rules"),
   };
   return {
     settings,
@@ -1658,6 +1661,8 @@ export async function applySyncPayload(received: SyncPayload): Promise<AppliedSy
     ["certificate_storage", payload.settings.certificate_storage ?? null],
     [WHITE_LABEL_SETTING_KEY, payload.settings.white_label ?? null],
     ["crowdsec_whitelists", payload.settings.crowdsec_whitelists ?? null],
+    // MOBI-WAF: checked again when written to disk (waf-rule-files.ts).
+    ["waf_rules", payload.settings.waf_rules ?? null],
     // API monetization on replicas (validated with the payload).
     [REPLICA_SETTING_KEY, payload.settings.monetization_replica ?? null],
   ];

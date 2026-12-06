@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { rmSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { keepStack } from './helpers/e2e-stack';
+import { wafRulesComposeEnv } from './helpers/e2e-waf-rules';
 
 const COMPOSE_ARGS = [
   'compose',
@@ -19,7 +20,7 @@ export default async function globalTeardown() {
     execFileSync('docker', [...COMPOSE_ARGS, 'down', '-v', '--remove-orphans'], {
       stdio: 'inherit',
       cwd: process.cwd(),
-      env: { ...process.env },
+      env: { ...process.env, ...wafRulesComposeEnv() },
     });
   } catch (err) {
     console.warn('[global-teardown-no-ch] docker compose down failed:', err);

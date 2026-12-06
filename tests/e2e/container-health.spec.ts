@@ -8,6 +8,7 @@
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { composeArgs, e2eOnPostgres } from '../helpers/e2e-stack';
+import { wafRulesComposeEnv } from '../helpers/e2e-waf-rules';
 
 type ContainerInfo = {
   name: string;
@@ -26,7 +27,7 @@ function getContainers(): ContainerInfo[] {
     'ps', '--format', 'json', '-a',
   ], {
     cwd: process.cwd(),
-    env: { ...process.env, CLICKHOUSE_PASSWORD: 'test-clickhouse-password-2026' },
+    env: { ...process.env, ...wafRulesComposeEnv(), CLICKHOUSE_PASSWORD: 'test-clickhouse-password-2026' },
     encoding: 'utf-8',
   });
 

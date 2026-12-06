@@ -96,6 +96,7 @@ import { buildClientAuthentication, groupMtlsDomainsByCaSet, buildMtlsRbacSubrou
 import { buildRoleFingerprintMap, buildCertFingerprintMap, buildRoleCertIdMap } from "./models/mtls-roles";
 import { getAccessRulesForHosts } from "./models/mtls-access-rules";
 import { buildWafHandlerEntry, resolveEffectiveWaf, wafDirectiveSource, wafExclusionsForHost } from "./caddy-waf";
+import { prepareWafRuleFiles } from "./waf-rule-files";
 import { WAF_TRANSACTION_LOG_FIELD } from "./waf-log-fields";
 import { listWafExclusionRows, type WafExclusionRow } from "./models/waf-exclusions";
 import { crowdSecAppsEntry, loadCrowdSecCaddyContext, prependCrowdSecHandler, type CrowdSecCaddyContext } from "./crowdsec/caddy-crowdsec";
@@ -3223,6 +3224,8 @@ export async function buildCaddyDocument() {
 }
 
 async function buildCaddyDocumentFromDatabase() {
+  // MOBI-WAF: write this node's WAF rule files before the WAF handlers name them.
+  await prepareWafRuleFiles();
   const [proxyHostRecords, certRows, accessListEntryRecords, caCertRows, issuedClientCertRows, allIssuedCaCertIds] = await Promise.all([
     appDb
       .select({

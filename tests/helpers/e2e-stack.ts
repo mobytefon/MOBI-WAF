@@ -12,6 +12,8 @@
  * here, so `docker compose` always sees the files the stack was started
  * with (a service started from fewer files would come back on SQLite).
  */
+import { wafRulesComposeEnv } from './e2e-waf-rules';
+
 export type E2eStack = 'sqlite' | 'postgres' | 'replicas';
 
 export const E2E_STACK_ENV = 'E2E_STACK';
@@ -48,7 +50,7 @@ export function composeEnv(stack: E2eStack = e2eStack()): NodeJS.ProcessEnv {
   // The replicas stack's third node is in a profile of its own, so that
   // `up` never starts it unasked but `down` removes it.
   const profiles = stack === 'replicas' ? 'clickhouse,third-replica' : 'clickhouse';
-  return { ...process.env, CLICKHOUSE_PASSWORD: 'test-clickhouse-password-2026', COMPOSE_PROFILES: profiles };
+  return { ...process.env, ...wafRulesComposeEnv(), CLICKHOUSE_PASSWORD: 'test-clickhouse-password-2026', COMPOSE_PROFILES: profiles };
 }
 
 /**

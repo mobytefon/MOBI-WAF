@@ -110,6 +110,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         pages: [
           { href: "/security", label: "Security events", permission: "waf:read" },
           { href: "/waf", label: "WAF settings", permission: "waf:read" },
+          // MOBI-WAF: WAF rule file browser and editor.
+          { href: "/waf/rules", label: "WAF rule files", permission: "waf:read" },
           { href: "/geo-blocking", label: "Geo blocking", permission: "settings:read" },
           { href: "/rate-limiting", label: "Rate limiting", permission: "settings:read" },
           { href: "/botnet", label: "Botnet", permission: "crowdsec:read" },

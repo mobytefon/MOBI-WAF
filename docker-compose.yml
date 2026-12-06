@@ -112,6 +112,11 @@ services:
       CLICKHOUSE_DB: ${CLICKHOUSE_DB:-analytics}
       # Days of analytics data to keep before TTL deletes it (default 30)
       CLICKHOUSE_RETENTION_DAYS: ${CLICKHOUSE_RETENTION_DAYS:-30}
+
+      # MOBI-WAF: OWASP CRS read from the rule clones mounted into caddy at
+      # this path (see WAF_RULES_HOST_DIR below). Set to empty in .env to use
+      # the CRS embedded in the Caddy binary instead.
+      WAF_RULES_DIR: ${WAF_RULES_DIR-/etc/coraza}
     extra_hosts:
       # Local LLM endpoint reachable from the web container by name (see .env.example)
       - "${LOCAL_LLM_DOMAIN:-local-llm}:${LOCAL_LLM_IP:-host-gateway}"
@@ -137,6 +142,12 @@ services:
       # caddy GID group_add above). web only connects to the socket; the dir is
       # caddy-owned so web cannot create files here.
       - caddy-admin:/run/caddy-admin
+      # MOBI-WAF: WAF rule files (documentation/waf-host-rules.md), at the same
+      # paths as in caddy: the clones read-only for the rule browser, and the
+      # files edited from the dashboard, which web writes for caddy.
+      - ${WAF_RULES_HOST_DIR:?set WAF_RULES_HOST_DIR in .env (absolute host folder holding the coreruleset and coraza-coreruleset clones)}/coreruleset:/etc/coraza/coreruleset:ro
+      - ${WAF_RULES_HOST_DIR}/coraza-coreruleset:/etc/coraza/coraza-coreruleset:ro
+      - waf-managed:/etc/coraza/managed
     depends_on:
       caddy:
         condition: service_healthy
@@ -212,6 +223,14 @@ services:
       - acme-ca:/acme-ca:ro
       # Argus ML sidecar socket (docker-compose.argus.yml); stays empty without it.
       - argus-run:/run/argus
+      # MOBI-WAF: OWASP CRS rule clones on the host (documentation/waf-host-rules.md).
+      # WAF_RULES_HOST_DIR is the ABSOLUTE host folder holding the coreruleset and
+      # coraza-coreruleset clones: l4-port-manager recreates caddy from its own
+      # /compose mount, where a relative path would point somewhere else.
+      - ${WAF_RULES_HOST_DIR:?set WAF_RULES_HOST_DIR in .env (absolute host folder holding the coreruleset and coraza-coreruleset clones)}/coreruleset:/etc/coraza/coreruleset:ro
+      - ${WAF_RULES_HOST_DIR}/coraza-coreruleset:/etc/coraza/coraza-coreruleset:ro
+      # WAF rule files edited from the dashboard, written by web.
+      - waf-managed:/etc/coraza/managed:ro
     networks:
       - caddy-network
     healthcheck:
@@ -393,3 +412,5 @@ volumes:
   # Holds the Argus ML sidecar's unix socket, shared between caddy and
   # argus-sidecar (docker-compose.argus.yml).
   argus-run:
+  # MOBI-WAF: WAF rule files edited from the dashboard (web writes, caddy reads).
+  waf-managed:

@@ -7,9 +7,10 @@
  * ever connects to them; they only give the accounts their labels.
  */
 import { execFileSync } from 'node:child_process';
+import { wafRulesComposeEnv } from '../helpers/e2e-waf-rules';
 
 const COMPOSE_ARGS = ['compose', '-f', 'docker-compose.yml', '-f', 'tests/docker-compose.test.yml'];
-const ENV = { ...process.env, CLICKHOUSE_PASSWORD: 'test-clickhouse-password-2026', COMPOSE_PROFILES: 'clickhouse' };
+const ENV = { ...process.env, ...wafRulesComposeEnv(), CLICKHOUSE_PASSWORD: 'test-clickhouse-password-2026', COMPOSE_PROFILES: 'clickhouse' };
 
 export type SignInSource = 'password' | 'oidc' | 'saml' | 'ldap' | 'scim';
 

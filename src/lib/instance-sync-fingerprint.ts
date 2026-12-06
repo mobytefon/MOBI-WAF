@@ -41,6 +41,8 @@ export const SYNC_FINGERPRINT_SETTING_KEYS = [
   "response_headers",
   "monetization_replica",
   "crowdsec",
+  // MOBI-WAF: pull replicas get a payload only when the fingerprint changes.
+  "waf_rules",
 ] as const;
 
 /**
@@ -49,7 +51,7 @@ export const SYNC_FINGERPRINT_SETTING_KEYS = [
  * release still agree while the group is unused; once it is used, the older
  * slave cannot apply it anyway and the difference is real drift.
  */
-const OPTIONAL_FINGERPRINT_SETTING_KEYS: ReadonlySet<string> = new Set(["rate_limit", "monetization_replica", "response_headers", "crowdsec"]);
+const OPTIONAL_FINGERPRINT_SETTING_KEYS: ReadonlySet<string> = new Set(["rate_limit", "monetization_replica", "response_headers", "crowdsec", "waf_rules"]);
 
 /** The tables a sync payload carries, by their key in `payload.data`. */
 export const SYNC_FINGERPRINT_TABLES = [

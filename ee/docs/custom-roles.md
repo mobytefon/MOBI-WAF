@@ -305,6 +305,12 @@ Every guard of a route, page or server action and the permission it checks. Rout
 | `app/(dashboard)/waf/actions.ts` | `deleteWafExclusionAction` | `waf:write` |
 | `app/(dashboard)/waf/actions.ts` | `explainWafEventAction` | `waf:read` |
 | `app/(dashboard)/waf/page.tsx` | `WafPage` | `waf:read` |
+| `app/(dashboard)/waf/rules/actions.ts` | `readWafRuleFileAction` | `waf:read` |
+| `app/(dashboard)/waf/rules/actions.ts` | `searchWafRulesAction` | `waf:read` |
+| `app/(dashboard)/waf/rules/actions.ts` | `saveWafRuleFileAction` | `waf:write` |
+| `app/(dashboard)/waf/rules/actions.ts` | `deleteWafRuleFileAction` | `waf:write` |
+| `app/(dashboard)/waf/rules/actions.ts` | `reloadWafRulesAction` | `waf:write` |
+| `app/(dashboard)/waf/rules/page.tsx` | `WafRuleFilesPage` | `waf:read` |
 | `app/api/geoip-status/route.ts` | `GET` | `proxy_hosts:read` |
 | `app/api/l4-ports/route.ts` | `GET` | `l4_proxy_hosts:read` |
 | `app/api/l4-ports/route.ts` | `POST` | `l4_proxy_hosts:write` |

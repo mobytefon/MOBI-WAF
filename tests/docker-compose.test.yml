@@ -6,6 +6,8 @@ services:
       ADMIN_PASSWORD: "TestPassword2026!"
       CLICKHOUSE_PASSWORD: "test-clickhouse-password-2026"
       BASE_URL: http://localhost:3000
+      # MOBI-WAF: the CRS embedded in Caddy, not host clones (tests/helpers/e2e-waf-rules.ts)
+      WAF_RULES_DIR: ""
       NEXTAUTH_URL: http://localhost:3000
       # OAuth via Dex OIDC provider
       OAUTH_ENABLED: "true"
@@ -92,6 +94,8 @@ services:
     environment:
       COMPOSE_SKIP_OVERRIDE: "1"
       COMPOSE_EXTRA_FILE: /compose/tests/docker-compose.test.yml
+      # MOBI-WAF: docker-compose.yml requires it when this sidecar recreates caddy.
+      WAF_RULES_HOST_DIR: ${WAF_RULES_HOST_DIR}
   # Dex OIDC provider for OAuth E2E tests
   dex:
     image: dexidp/dex:v2.41.1
