@@ -30,7 +30,7 @@ require (
 	github.com/caddyserver/caddy/v2 v2.11.9
 	github.com/corazawaf/coraza-caddy/v2 v2.6.2
 	github.com/fuomag9/caddy-blocker-plugin v0.0.0-20261108162404-6723383546a3
-	github.com/hslatman/caddy-crowdsec-bouncer v0.15.0
+	github.com/hslatman/caddy-crowdsec-bouncer v0.15.1
 	github.com/mholt/caddy-l4 v0.1.3
 	github.com/mholt/caddy-ratelimit v0.1.1-0.20260612195517-5625512f24f6
 	github.com/mobytefon/coraza-mlcheck v0.2.1
