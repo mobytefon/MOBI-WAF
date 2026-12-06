@@ -8,3 +8,9 @@ filenames:
   - /var/log/caddy/access.log
 labels:
   type: caddy
+# Caddy creates access.log only once access logging is on (off by default,
+# and on a new instance sync slave not before the first sync), often after
+# CrowdSec started. Without this CrowdSec warns "No matching files" and never
+# reads the file until it restarts; with it, it watches the directory and
+# starts tailing the file as soon as Caddy creates it.
+force_inotify: true

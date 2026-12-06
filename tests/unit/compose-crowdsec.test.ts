@@ -169,6 +169,11 @@ describe('docker/crowdsec image', () => {
     expect(acquis).not.toMatch(/^\s*-.*waf/m);
   });
 
+  it('starts reading the access log even when Caddy creates it after CrowdSec started', () => {
+    // A fresh node logs nothing until access logging is on (a slave: until its first sync).
+    expect(acquis).toMatch(/^force_inotify: true$/m);
+  });
+
   it('registers the machine once the local API is up, then hands over to docker_start.sh', () => {
     expect(entrypoint).toContain('lapi status');
     expect(entrypoint).toMatch(/machines add "\$machine" \\\n\s+--password "\$CROWDSEC_MACHINE_PASSWORD" -f \/dev\/null --force/);
