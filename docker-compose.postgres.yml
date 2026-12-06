@@ -46,6 +46,7 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
+      TZ: Asia/Ho_Chi_Minh
       POSTGRES_USER: ingressi
       POSTGRES_DB: ingressi
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ERROR - POSTGRES_PASSWORD is required}
@@ -55,6 +56,9 @@ services:
     # Each replica uses up to DATABASE_POOL_MAX + 22 connections.
     command: ["postgres", "-c", "max_connections=200"]
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ingressi -d ingressi"]
@@ -90,6 +94,9 @@ services:
     # web publishes the dashboard on port 3000.
     ports: !reset []
     volumes: !override
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - web-2-data:/app/data
       - caddy-manager-data:/app/l4-ports
       - geoip-data:/usr/share/GeoIP:ro,z

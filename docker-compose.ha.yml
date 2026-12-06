@@ -68,6 +68,9 @@ services:
       HA_NODE_ID: web-2
     ports: !reset []
     volumes: !override
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       # Each node keeps its own database file; the leader's is replicated.
       - ha-web-2-data:/app/data
       - geoip-data:/usr/share/GeoIP:ro,z
@@ -89,6 +92,12 @@ services:
     image: ghcr.io/ingres-si/ingressi-caddy:latest
     restart: unless-stopped
     command: ["caddy", "run", "--config", "/etc/caddy/dashboard-lb.Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
     configs:
       - source: dashboard-lb
         target: /etc/caddy/dashboard-lb.Caddyfile
@@ -102,9 +111,13 @@ services:
     image: valkey/valkey:8-alpine
     restart: unless-stopped
     environment:
+      TZ: Asia/Ho_Chi_Minh
       VALKEY_PASSWORD: ${HA_REDIS_PASSWORD:?ERROR - HA_REDIS_PASSWORD is required}
     command: ["sh", "-c", "exec valkey-server --appendonly yes --requirepass \"$$VALKEY_PASSWORD\""]
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - ha-valkey-data:/data
     healthcheck:
       test: ["CMD-SHELL", "valkey-cli -a \"$$VALKEY_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
@@ -120,9 +133,13 @@ services:
     restart: unless-stopped
     command: ["server", "/home/nonroot/data"]
     environment:
+      TZ: Asia/Ho_Chi_Minh
       MINIO_ROOT_USER: ${HA_S3_ACCESS_KEY_ID:?ERROR - HA_S3_ACCESS_KEY_ID is required}
       MINIO_ROOT_PASSWORD: ${HA_S3_SECRET_ACCESS_KEY:?ERROR - HA_S3_SECRET_ACCESS_KEY is required}
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       # Mounted on the image's home directory so the volume belongs to its user.
       - ha-minio-data:/home/nonroot
     networks:
@@ -136,7 +153,12 @@ services:
     command:
       - 'until mc ready local >/dev/null 2>&1; do sleep 1; done; mc mb --ignore-existing local/ingressi-ha'
     environment:
+      TZ: Asia/Ho_Chi_Minh
       MC_HOST_local: http://${HA_S3_ACCESS_KEY_ID}:${HA_S3_SECRET_ACCESS_KEY}@minio:9000
+    volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
     depends_on:
       minio:
         condition: service_started

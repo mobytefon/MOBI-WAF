@@ -51,6 +51,7 @@ services:
     # exited helper processes are reaped.
     init: true
     environment:
+      TZ: Asia/Ho_Chi_Minh
       # Hub items installed (and upgraded) on every start. The dashboard can
       # add more collections; it never removes these.
       COLLECTIONS: crowdsecurity/caddy crowdsecurity/base-http-scenarios crowdsecurity/http-cve crowdsecurity/whitelist-good-actors
@@ -71,6 +72,9 @@ services:
       CROWDSEC_MACHINE_ID: ingressi-web
       CROWDSEC_MACHINE_PASSWORD: ${CROWDSEC_MACHINE_PASSWORD:?ERROR - CROWDSEC_MACHINE_PASSWORD is required}
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - ${CADDY_LOGS_DIR:-caddy-logs}:/var/log/caddy:ro
       # Configuration and hub items, local machine credentials, the CAPI
       # registration and the applied whitelists.
@@ -101,10 +105,14 @@ services:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
+      TZ: Asia/Ho_Chi_Minh
       POSTGRES_USER: crowdsec
       POSTGRES_DB: crowdsec
       POSTGRES_PASSWORD: ${CROWDSEC_DB_PASSWORD:?ERROR - CROWDSEC_DB_PASSWORD is required}
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - crowdsec-db-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U crowdsec -d crowdsec"]

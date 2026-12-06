@@ -60,6 +60,7 @@ services:
     cap_drop: ["ALL"]
     tmpfs: ["/tmp:size=16m,mode=1777"]
     environment:
+      TZ: Asia/Ho_Chi_Minh
       ARGUS_MODEL_DIR: /model
       ARGUS_SOCKET: /run/argus/argus.sock
       # A threshold preset from the model's config.json (fpr0.1%, fpr0.5%,
@@ -76,6 +77,9 @@ services:
       # attack (attack verdicts only) or off.
       ARGUS_LOG_REQUESTS: ${ARGUS_LOG_REQUESTS:-all}
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - ${ARGUS_MODEL_DIR:?ERROR - ARGUS_MODEL_DIR is required}:/model:ro
       - argus-run:/run/argus
     cpus: ${ARGUS_CPUS:-2}

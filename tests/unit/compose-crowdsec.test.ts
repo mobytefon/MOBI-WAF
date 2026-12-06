@@ -100,6 +100,9 @@ describe('docker-compose.crowdsec.yml', () => {
 
   it("reads Caddy's logs read-only and shares only the managed volume with web", () => {
     expect(list(crowdsec, 'volumes')).toEqual([
+      '/usr/share/zoneinfo:/usr/share/zoneinfo:ro',
+      '/etc/localtime:/etc/localtime:ro',
+      '/etc/timezone:/etc/timezone:ro',
       '${CADDY_LOGS_DIR:-caddy-logs}:/var/log/caddy:ro',
       'crowdsec-config:/etc/crowdsec',
       'crowdsec-data:/var/lib/crowdsec/data',
@@ -120,7 +123,12 @@ describe('docker-compose.crowdsec.yml', () => {
   it('keeps the database on an internal network that only crowdsec joins', () => {
     expect(db).toContain('\n    image: postgres:17-alpine');
     expect(db).toContain('pg_isready -U crowdsec -d crowdsec');
-    expect(list(db, 'volumes')).toEqual(['crowdsec-db-data:/var/lib/postgresql/data']);
+    expect(list(db, 'volumes')).toEqual([
+      '/usr/share/zoneinfo:/usr/share/zoneinfo:ro',
+      '/etc/localtime:/etc/localtime:ro',
+      '/etc/timezone:/etc/timezone:ro',
+      'crowdsec-db-data:/var/lib/postgresql/data',
+    ]);
     expect(list(db, 'networks')).toEqual(['crowdsec-internal']);
     expect(list(crowdsec, 'networks')).toEqual(['caddy-network', 'crowdsec-internal']);
     expect(web).not.toMatch(/\n {4}networks:/);

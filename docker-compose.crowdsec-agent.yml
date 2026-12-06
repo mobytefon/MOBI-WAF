@@ -49,6 +49,7 @@ services:
     # exited helper processes are reaped.
     init: true
     environment:
+      TZ: Asia/Ho_Chi_Minh
       # The same hub items as on the central node.
       COLLECTIONS: crowdsecurity/caddy crowdsecurity/base-http-scenarios crowdsecurity/http-cve crowdsecurity/whitelist-good-actors
       PARSERS: crowdsecurity/geoip-enrich
@@ -60,6 +61,9 @@ services:
       AGENT_USERNAME: ${CROWDSEC_AGENT_ID:?ERROR - CROWDSEC_AGENT_ID is required}
       AGENT_PASSWORD: ${CROWDSEC_AGENT_PASSWORD:?ERROR - CROWDSEC_AGENT_PASSWORD is required}
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - ${CADDY_LOGS_DIR:-caddy-logs}:/var/log/caddy:ro
       # Configuration, hub items and the central API credentials.
       - crowdsec-config:/etc/crowdsec

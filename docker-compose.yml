@@ -21,6 +21,7 @@ services:
     ports:
       - "3000:3000"
     environment:
+      TZ: Asia/Ho_Chi_Minh
       # Node environment
       NODE_ENV: production
 
@@ -120,6 +121,9 @@ services:
       # to list /logs itself; see the caddy-logs note on the caddy service.
       - "${CADDY_GID:-10000}"
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - caddy-manager-data:/app/data
       - geoip-data:/usr/share/GeoIP:ro,z
       # Read-write: waf-log-parser truncates waf-audit.log after ingesting it,
@@ -178,6 +182,7 @@ services:
       # Uncomment the line below to expose metrics externally for Grafana/Prometheus
       # - "9090:9090"  # Metrics available at http://localhost:9090/metrics (configure in Settings first)
     environment:
+      TZ: Asia/Ho_Chi_Minh
       # Primary domain for Caddy configuration
       PRIMARY_DOMAIN: ${PRIMARY_DOMAIN:-ingressi.localhost}
       # Admin API over a unix socket (no TCP admin port for in-container proxied
@@ -186,6 +191,9 @@ services:
       # instead, set this to 0.0.0.0:2019 and CADDY_ADMIN_SOCKET to empty.
       CADDY_ADMIN_LISTEN: ${CADDY_ADMIN_LISTEN:-unix//run/caddy-admin/admin.sock|0660}
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - caddy-data:/data
       - caddy-config:/config
       # Admin API unix socket, shared with the web container (CADDY_ADMIN_SOCKET).
@@ -225,6 +233,7 @@ services:
     image: tecnativa/docker-socket-proxy:latest
     restart: unless-stopped
     environment:
+      TZ: Asia/Ho_Chi_Minh
       CONTAINERS: 1
       POST: 1
       NETWORKS: 1
@@ -237,6 +246,9 @@ services:
       AUTH: 0
       BUILD: 0
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       # Rootless Docker: set DOCKER_SOCKET=/run/user/<uid>/docker.sock in .env.
       - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro
     # SELinux hosts (Fedora, RHEL, CoreOS) refuse a confined container the
@@ -266,11 +278,15 @@ services:
       dockerfile: docker/l4-port-manager/Dockerfile
     restart: unless-stopped
     environment:
+      TZ: Asia/Ho_Chi_Minh
       DATA_DIR: /data
       COMPOSE_DIR: /compose
       POLL_INTERVAL: "${L4_PORT_MANAGER_POLL_INTERVAL:-2}"
       DOCKER_HOST: tcp://docker-socket-proxy:2375
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - caddy-manager-data:/data
       - .:/compose:ro
     depends_on:
@@ -290,6 +306,7 @@ services:
     profiles: [clickhouse]
     restart: always
     environment:
+      TZ: Asia/Ho_Chi_Minh
       CLICKHOUSE_DB: ${CLICKHOUSE_DB:-analytics}
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-ingressi}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
@@ -303,6 +320,9 @@ services:
       http_proxy: ""
       https_proxy: ""
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - clickhouse-data:/var/lib/clickhouse
       # Mount only our single override file, not the whole config.d directory.
       # Bind-mounting the directory would shadow the image's docker_related_config.xml
@@ -335,11 +355,15 @@ services:
     profiles: [geoipupdate]
     restart: always
     environment:
+      - TZ=Asia/Ho_Chi_Minh
       - GEOIPUPDATE_ACCOUNT_ID=${GEOIPUPDATE_ACCOUNT_ID:-}
       - GEOIPUPDATE_LICENSE_KEY=${GEOIPUPDATE_LICENSE_KEY:-}
       - 'GEOIPUPDATE_EDITION_IDS=GeoLite2-ASN GeoLite2-City GeoLite2-Country'
       - GEOIPUPDATE_FREQUENCY=72
     volumes:
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /etc/timezone:/etc/timezone:ro
       - geoip-data:/usr/share/GeoIP:z
     networks:
       - caddy-network

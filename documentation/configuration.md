@@ -2,6 +2,10 @@
 
 The web container is configured with environment variables. Copy `.env.example` to `.env` to start (see the [Quick start](../README.md#quick-start)); recreate the container with `docker compose up -d` after a change, since `docker compose restart` does not re-read `.env`.
 
+## Container time zone
+
+The deployment services use `TZ=Asia/Ho_Chi_Minh` (UTC+7). The Docker host supplies `/usr/share/zoneinfo`, `/etc/localtime`, and `/etc/timezone` through read-only mounts. Before starting the stack, make sure those paths exist on the Linux host and that both host time zone files use `Asia/Ho_Chi_Minh`. On distributions that omit `/etc/timezone`, create it as a text file containing `Asia/Ho_Chi_Minh` before running Compose.
+
 ## Environment variables
 
 | Variable | Description | Default | Required |
