@@ -80,7 +80,7 @@ describe('Fleet page', () => {
     expect(page).toContain('Not checked');
     expect(page).toContain('Rollout #9 : revision #5 to production');
     expect(page).toContain('Observing the canary');
-    expect(page).toContain('edge-prod-1 canary · took #5 at 03:00:00');
+    expect(page).toContain('edge-prod-1 canary · took #5 at 10:00:00');
     expect(page).toContain('ahead of production');
     expect(page).toContain('takes #5 after the canary');
     expect(html).toContain('edge-lab');
@@ -96,12 +96,12 @@ describe('Fleet page', () => {
 
   it('shows the staged rollout: canary, observation with its countdown, the rest and the pin', () => {
     const page = text(render());
-    expect(page).toContain('Canary Done · 03:00:00');
+    expect(page).toContain('Canary Done · 10:00:00');
     expect(page).toContain('Observe the canary 1 min 20 s left of 2 min');
     expect(page).toContain('Roll out to the rest Waiting');
     expect(page).toContain('Pin production to #5');
     expect(page).toContain('leaves the rest on #4');
-    expect(page).toContain('Started 03:00:00 by Admin · replaces #4 · source: what staging runs');
+    expect(page).toContain('Started 10:00:00 by Admin · replaces #4 · source: what staging runs');
     const html = render();
     expect(html).toContain('role="progressbar"');
     expect(html).toContain('aria-valuenow="40"');
@@ -244,7 +244,7 @@ describe('Fleet page', () => {
     expect(html).toContain('Revoked');
     expect(html).toContain('Caddy apply failed');
     expect(html).toContain('Rotate');
-    expect(text(html)).toContain('Pull agent every 30 s · checked in 03:00:00');
+    expect(text(html)).toContain('Pull agent every 30 s · checked in 10:00:00');
     expect(html).not.toContain('pull:00000000');
 
     const readOnly = render({ overview: withPull, allowed: { write: false, promote: false, replicas: false } });

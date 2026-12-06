@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { HostChangePreview } from "@/ee/approvals/requests";
 import { SECTION_LABELS, type FormChange } from "./changes";
+import { DISPLAY_TIME_ZONE_LABEL, formatVn } from "@/src/lib/display-time";
 
 export type PreviewState =
   | { status: "loading" }
@@ -19,7 +20,7 @@ export type PreviewState =
 function formatWhen(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  return `${formatVn(date, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} ${DISPLAY_TIME_ZONE_LABEL}`;
 }
 
 function ApprovalNote({ preview, hostLabel, policiesExist }: { preview: HostChangePreview; hostLabel: string; policiesExist: boolean }) {

@@ -6,6 +6,7 @@
 import type { AttentionProvider } from "@/src/lib/attention/types";
 import { listChangeRequests } from "./requests";
 import { TARGET_LABELS, OPERATION_LABELS } from "./types";
+import { vnStamp } from "@/src/lib/display-time";
 
 export const approvalsAttentionProvider: AttentionProvider = {
   id: "approvals",
@@ -31,7 +32,7 @@ export const approvalsAttentionProvider: AttentionProvider = {
           id: String(request.id),
           severity: "warning" as const,
           title: `Change request #${request.id} waits for your approval`,
-          detail: `${request.requestedBy.name} asks to ${what}: ${request.approvals} of ${request.requiredApprovals} approvals. Expires ${request.expiresAt.slice(0, 16).replace("T", " ")} UTC.`,
+          detail: `${request.requestedBy.name} asks to ${what}: ${request.approvals} of ${request.requiredApprovals} approvals. Expires ${vnStamp(request.expiresAt) || request.expiresAt}.`,
           actions: review,
           at: request.createdAt,
         };

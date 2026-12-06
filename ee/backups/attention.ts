@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { appDb } from "@/src/lib/db";
 import { backupDestinations } from "@/src/lib/db/schema";
 import type { AttentionProvider } from "@/src/lib/attention/types";
+import { vnDay } from "@/src/lib/display-time";
 
 export const backupsAttentionProvider: AttentionProvider = {
   id: "backups",
@@ -23,7 +24,7 @@ export const backupsAttentionProvider: AttentionProvider = {
       id: String(row.id),
       severity: row.consecutiveFailures >= 3 ? ("critical" as const) : ("warning" as const),
       title: `Backups to "${row.name}" are failing`,
-      detail: `${row.consecutiveFailures} failure${row.consecutiveFailures === 1 ? "" : "s"} in a row; the last successful backup was ${row.lastSuccessAt ? row.lastSuccessAt.slice(0, 10) : "never"}.`,
+      detail: `${row.consecutiveFailures} failure${row.consecutiveFailures === 1 ? "" : "s"} in a row; the last successful backup was ${row.lastSuccessAt ? vnDay(row.lastSuccessAt) || row.lastSuccessAt.slice(0, 10) : "never"}.`,
       actions: [{ label: "Backups", route: "/backups" }],
       at: row.lastRunAt,
     }));

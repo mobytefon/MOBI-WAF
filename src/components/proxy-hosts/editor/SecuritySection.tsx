@@ -22,6 +22,7 @@ import { rateLimitRow, type RateLimitRuleRow, type WafForm } from "./model";
 import { GeoBlockCard } from "./GeoBlockCard";
 import { CrowdSecCard } from "./CrowdSecCard";
 import { ChoiceCards } from "@/components/ui/ChoiceCards";
+import { formatVn } from "@/src/lib/display-time";
 
 const GLOBAL_MODE = { On: "blocking", DetectionOnly: "detection only", Off: "off" } as const;
 
@@ -218,7 +219,7 @@ function WafCard() {
 
 function formatDate(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return Number.isNaN(date.getTime()) ? iso : formatVn(date, { day: "numeric", month: "short", year: "numeric" });
 }
 
 /** Where an exclusion applies: every request, a path, a variable. */

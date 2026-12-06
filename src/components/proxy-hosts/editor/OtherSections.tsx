@@ -13,12 +13,13 @@ import { NameAndTagsCard } from "./RoutingSection";
 import { REDIRECT_STATUSES, rowKey, type RedirectStatus } from "./model";
 import { ManagedCertificateSheet } from "@/components/certificates/ManagedCertificateSheet";
 import { describeChallenge, effectiveChallenge } from "@/src/lib/dns-provider-choice";
+import { formatVn } from "@/src/lib/display-time";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function formatDay(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return Number.isNaN(date.getTime()) ? iso : formatVn(date, { day: "numeric", month: "short", year: "numeric" });
 }
 
 function daysLeft(iso: string): number {

@@ -21,6 +21,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useBranding } from "@/ee/white-label/ui/BrandingProvider";
 import type { SamlRole } from "@/ee/saml/constants";
 import type { SamlProviderView } from "@/ee/saml/types";
+import { formatVn } from "@/src/lib/display-time";
 
 type Props = {
   providers: SamlProviderView[];
@@ -588,7 +589,7 @@ export default function SamlClient({ providers, canWrite, secureBaseUrl }: Props
                     <div className="break-all">{certificate.subject}</div>
                     <div className="num break-all text-muted-foreground">SHA-256 {certificate.fingerprint}</div>
                     <div className="text-muted-foreground">
-                      Valid until {new Date(certificate.notAfter).toLocaleDateString()}
+                      Valid until {formatVn(certificate.notAfter, { day: "numeric", month: "short", year: "numeric" })}
                       {certificate.expired && <Badge variant="warning" className="ml-2">expired</Badge>}
                     </div>
                   </div>

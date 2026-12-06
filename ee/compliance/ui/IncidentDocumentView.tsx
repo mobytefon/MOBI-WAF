@@ -9,9 +9,10 @@ import { ASSESSMENT_QUESTIONS, CLASSIFICATION_LABELS, NOTIFICATION_STATUS_LABELS
 import { INCIDENT_STAGES } from "../incident-stages";
 import type { IncidentView } from "../types";
 import IncidentFactsView from "./IncidentFactsView";
+import { vnStamp } from "@/src/lib/display-time";
 
 function when(iso: string | null): string {
-  return iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : "—";
+  return (iso && vnStamp(iso)) || "—";
 }
 
 const STATUS_TEXT = { submitted: "submitted", overdue: "overdue", open: "open" } as const;

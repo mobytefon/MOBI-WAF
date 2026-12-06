@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import type { DeadlineStatus, FindingCounts, FindingSeverity } from "../types";
+import { isoToZonedInput, zonedInputToIso } from "@/src/lib/display-time";
 
 export const API_BASE = "/api/v1/compliance";
 
@@ -71,20 +72,14 @@ export function DeadlineBadge({ status }: { status: DeadlineStatus }) {
   return <Badge variant="warning">Open</Badge>;
 }
 
-/** "YYYY-MM-DDTHH:MM" in the browser's time zone, for datetime-local inputs. */
+/** "YYYY-MM-DDTHH:MM" in Vietnam time (UTC+7), for datetime-local inputs. */
 export function toLocalInput(iso: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return isoToZonedInput(iso);
 }
 
-/** A datetime-local value (browser time zone) as ISO 8601 UTC, or null when empty or invalid. */
+/** A datetime-local value (Vietnam time) as ISO 8601 UTC, or null when empty or invalid. */
 export function fromLocalInput(value: string): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  return zonedInputToIso(value);
 }
 
 /** Remaining or overdue time in words, e.g. "in 5 h" or "3 d ago". */

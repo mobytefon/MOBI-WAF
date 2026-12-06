@@ -266,7 +266,7 @@ function EditEntryDialog({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="blocked-expires">
-              Expires <span className="font-normal text-muted-foreground">(optional)</span>
+              Expires <span className="font-normal text-muted-foreground">(UTC+7, optional)</span>
             </Label>
             <Input
               id="blocked-expires"

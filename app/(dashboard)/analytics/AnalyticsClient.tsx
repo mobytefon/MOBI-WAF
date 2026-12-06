@@ -67,6 +67,7 @@ import {
   stateFromSavedView,
   type ViewState,
 } from "./view-state";
+import { vnDay } from "@/src/lib/display-time";
 
 export type AnalyticsClientProps = {
   /** ClickHouse is configured (CLICKHOUSE_PASSWORD is set). */
@@ -241,7 +242,7 @@ function downloadCsv(result: AnalyticsQueryResult) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `analytics-${result.metric}-by-${result.groupBy}-${new Date(result.range.end * 1000).toISOString().slice(0, 10)}.csv`;
+  link.download = `analytics-${result.metric}-by-${result.groupBy}-${vnDay(result.range.end * 1000)}.csv`;
   document.body.appendChild(link);
   link.click();
   link.remove();

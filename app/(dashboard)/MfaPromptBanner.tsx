@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
 import { Banner } from "@/components/ui/Banner";
 import { Button } from "@/components/ui/button";
+import { formatVn } from "@/src/lib/display-time";
 
 /**
  * Shown on every dashboard page while the MFA policy asks the signed-in
@@ -9,7 +10,7 @@ import { Button } from "@/components/ui/button";
  */
 export default function MfaPromptBanner({ deadline }: { deadline: string | null }) {
   const by = deadline
-    ? new Date(deadline).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+    ? formatVn(deadline, { year: "numeric", month: "short", day: "numeric" })
     : null;
   return (
     <div className="mb-6" data-testid="mfa-prompt">

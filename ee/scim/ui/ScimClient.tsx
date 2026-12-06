@@ -236,7 +236,7 @@ function TokensCard({ tokens, canWrite }: { tokens: ScimTokenView[]; canWrite: b
       try {
         const result = await callApi<ScimTokenView & { token: string }>("/api/v1/scim/tokens", "POST", {
           name,
-          expiresAt: expiresAt ? new Date(`${expiresAt}T23:59:59`).toISOString() : null,
+          expiresAt: expiresAt ? new Date(`${expiresAt}T23:59:59+07:00`).toISOString() : null,
         });
         setOpen(false);
         setCreated(result.token);

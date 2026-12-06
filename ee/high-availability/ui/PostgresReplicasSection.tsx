@@ -117,7 +117,7 @@ export default function PostgresReplicasSection({ view }: { view: PostgresReplic
           size="sm"
           label="Last heartbeat"
           value={<span className="text-[16px]">{self ? formatDateTimeUtc(self.lastHeartbeatAt) : "None"}</span>}
-          note="This replica, UTC"
+          note="This replica, UTC+7"
         />
       </div>
 

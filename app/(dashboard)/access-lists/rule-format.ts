@@ -1,5 +1,6 @@
 /** What the access list pages show for a rule's kind, and the dates of rules and users. */
 import { CONTINENTS, type AccessListRuleKind } from "@/src/lib/access-list-rules";
+import { DISPLAY_TIME_ZONE_LABEL, formatVn, isoToZonedInput, zonedInputToIso } from "@/src/lib/display-time";
 
 export const KIND_OPTIONS: Record<AccessListRuleKind, { label: string; placeholder: string; hint: string }> = {
   ip: {
@@ -18,24 +19,20 @@ export const KIND_OPTIONS: Record<AccessListRuleKind, { label: string; placehold
 
 export function fmtDay(iso: string | null): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return formatVn(iso, { day: "numeric", month: "short", year: "numeric" });
 }
 
+/** "6 Dec, 22:41 UTC+7". */
 export function fmtDateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return `${formatVn(iso, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} ${DISPLAY_TIME_ZONE_LABEL}`;
 }
 
-/** ISO 8601 to the value of a datetime-local input, in local time. */
+/** ISO 8601 to the value of a datetime-local input, in Vietnam time. */
 export function toLocalInput(iso: string): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return isoToZonedInput(iso);
 }
 
+/** A datetime-local value, read as Vietnam time, to ISO 8601 ("" when empty or invalid). */
 export function fromLocalInput(value: string): string {
-  if (!value) return "";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+  return zonedInputToIso(value) ?? "";
 }

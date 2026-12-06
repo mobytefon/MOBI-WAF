@@ -13,6 +13,7 @@ import { MtlsAccessRules } from "./MtlsAccessRules";
 import { AUTHELIA_ENDPOINT, AUTHELIA_HEADERS, PATH_BLOCK_STATUSES, addressList, rowKey, type GenericAuthForm, type SignIn } from "./model";
 import { touchesPrivateNetworks } from "@/src/lib/sign-in-bypass";
 import type { PathBlockStatusCode } from "@/lib/models/proxy-hosts";
+import { formatVn } from "@/src/lib/display-time";
 
 function AccessListCard() {
   const { form, update, data } = useEditor();
@@ -446,7 +447,7 @@ function MtlsCard() {
                                 <label className="flex cursor-pointer items-center gap-2.5 py-1.5 pl-7 pr-3 text-[13px] hover:bg-panel2">
                                   <Checkbox checked={m.certIds.includes(certificate.id)} onCheckedChange={() => set({ certIds: toggle(m.certIds, certificate.id) })} />
                                   <span className="min-w-0 flex-1">{certificate.commonName}</span>
-                                  <span className="text-xs text-soft">expires {new Date(certificate.validTo).toLocaleDateString("en-GB")}</span>
+                                  <span className="text-xs text-soft">expires {formatVn(certificate.validTo, { day: "2-digit", month: "2-digit", year: "numeric" })}</span>
                                 </label>
                               </li>
                             ))}

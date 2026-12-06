@@ -5,6 +5,7 @@
  * print view pins to the light theme, so it stays black on white.
  */
 import type { ComplianceReportDocument, FindingSeverity, ReportCell, ReportSection } from "../types";
+import { vnStamp } from "@/src/lib/display-time";
 
 const SEVERITY_CLASSES: Record<FindingSeverity, string> = {
   high: "bg-bad-tint text-bad border-line2",
@@ -29,7 +30,7 @@ export function formatCell(value: ReportCell): string {
 }
 
 function formatTime(iso: string): string {
-  return `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`;
+  return vnStamp(iso, true) || iso;
 }
 
 function SectionTable({ section }: { section: ReportSection }) {

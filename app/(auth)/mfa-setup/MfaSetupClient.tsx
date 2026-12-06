@@ -13,10 +13,11 @@ import { formatAppVersion } from "@/src/lib/app-version";
 import { useBranding } from "@/ee/white-label/ui/BrandingProvider";
 import { BrandFooter } from "@/ee/white-label/ui/BrandParts";
 import type { MfaGate } from "@/src/lib/mfa";
+import { DISPLAY_TIME_ZONE_LABEL, formatVn } from "@/src/lib/display-time";
 
 function formatDeadline(iso: string | null): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return `${formatVn(iso, { dateStyle: "medium", timeStyle: "short" })} ${DISPLAY_TIME_ZONE_LABEL}`;
 }
 
 /** A full load of the dashboard, with its own document and CSP nonce. */

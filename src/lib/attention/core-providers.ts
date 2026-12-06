@@ -14,6 +14,7 @@ import { getSetupChecklist } from "@/src/lib/setup-checklist";
 import { FIRST_CERTIFICATE_GRACE_MS } from "@/src/lib/certificate-renewal";
 import { getIssuanceErrors } from "@/src/lib/tls-issuance-log";
 import type { AttentionItem, AttentionProvider } from "./types";
+import { vnDay } from "@/src/lib/display-time";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WARNING_DAYS = 14;
@@ -21,8 +22,9 @@ const INFO_DAYS = 30;
 
 type Item = Omit<AttentionItem, "source">;
 
+/** "YYYY-MM-DD" of the Vietnam (UTC+7) day. */
 function day(iso: string): string {
-  return iso.slice(0, 10);
+  return vnDay(iso) || iso.slice(0, 10);
 }
 
 function daysText(days: number): string {

@@ -1,5 +1,6 @@
 import { createClient, type ClickHouseClient } from '@clickhouse/client';
 import { clusterQueryDatabase, clusterReadSettings, ensureDistributedTables, isClusterEnabled } from './cluster';
+import { DISPLAY_TIME_ZONE } from '@/src/lib/display-time';
 
 // ── Configuration ───────────────────────────────────────────────────────────
 
@@ -778,10 +779,10 @@ export async function queryWafPeriodSummary(from: number, to: number): Promise<W
   };
 }
 
-/** WAF events per UTC day in a period, oldest first; days without events are left out. */
+/** WAF events per Vietnam (UTC+7) day in a period, oldest first; days without events are left out. */
 export async function queryWafDailyCounts(from: number, to: number): Promise<{ day: string; count: number; blocked: number }[]> {
   const rows = await queryRows<{ day: string; count: string; blocked: string }>(`
-    SELECT toString(toDate(ts, 'UTC')) AS day, count() AS count, countIf(blocked) AS blocked
+    SELECT toString(toDate(ts, '${DISPLAY_TIME_ZONE}')) AS day, count() AS count, countIf(blocked) AS blocked
     FROM waf_events
     WHERE ${timeFilter()}
     GROUP BY day

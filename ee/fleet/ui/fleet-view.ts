@@ -15,6 +15,7 @@ import {
   type RolloutPhase,
   type RolloutView,
 } from "@/ee/fleet/types";
+import { zoned } from "@/src/lib/display-time";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -22,20 +23,20 @@ function pad(value: number): string {
   return String(value).padStart(2, "0");
 }
 
-/** "11:35" in UTC. */
+/** "11:35" in Vietnam time (UTC+7). */
 export function formatClock(value: string | number): string {
-  const date = new Date(value);
+  const date = zoned(value);
   return `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
 }
 
 /**
- * A UTC time as the page shows it: "11:35:20" today, "2 Oct 16:05" earlier
+ * A time in Vietnam time (UTC+7) as the page shows it: "11:35:20" today, "2 Oct 16:05" earlier
  * this year, "2 Oct 2025" before. `now` keeps server and browser renders equal.
  */
 export function formatWhen(value: string | number, now: number): string {
-  const date = new Date(value);
+  const date = zoned(value);
   if (Number.isNaN(date.getTime())) return "";
-  const today = new Date(now);
+  const today = zoned(now);
   const sameDay =
     date.getUTCFullYear() === today.getUTCFullYear() &&
     date.getUTCMonth() === today.getUTCMonth() &&

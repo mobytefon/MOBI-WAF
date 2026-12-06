@@ -15,6 +15,7 @@ import PlansTab from "./PlansTab";
 import { StripeSummary } from "./StripeTab";
 import { money, monthName } from "./shared";
 import { usdAmount } from "./X402Tab";
+import { zoned } from "@/src/lib/display-time";
 
 type Measure = "requests" | "amount";
 
@@ -26,9 +27,9 @@ function plural(count: number, word: string): string {
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-/** "11:36" (UTC) of an ISO timestamp. */
+/** "11:36" (Vietnam time, UTC+7) of an ISO timestamp. */
 function clock(iso: string): string {
-  const at = new Date(iso);
+  const at = zoned(iso);
   return `${pad(at.getUTCHours())}:${pad(at.getUTCMinutes())}`;
 }
 
@@ -135,7 +136,7 @@ export default function OverviewTab({
           }
           footer={
             <span className="text-soft">
-              {formatDayUtc(buckets[0])} to {clock(now)} UTC today
+              {formatDayUtc(buckets[0])} to {clock(now)} UTC+7 today
             </span>
           }
         >

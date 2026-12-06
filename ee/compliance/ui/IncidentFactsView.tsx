@@ -5,9 +5,10 @@
  */
 import type { ReactNode } from "react";
 import type { IncidentFacts } from "../types";
+import { vnStamp } from "@/src/lib/display-time";
 
 function when(iso: string | null | undefined): string {
-  return iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : "—";
+  return (iso && vnStamp(iso)) || "—";
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {

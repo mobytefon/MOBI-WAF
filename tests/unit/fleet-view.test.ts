@@ -41,10 +41,12 @@ const rollout: RolloutView = {
 };
 
 describe('Fleet page helpers', () => {
-  it('formats times in UTC: the time today, the day this year, the date before', () => {
-    expect(formatWhen('2026-10-03T11:35:20.000Z', now)).toBe('11:35:20');
-    expect(formatWhen('2026-10-02T16:05:00.000Z', now)).toBe('2 Oct 16:05');
-    expect(formatWhen('2025-12-31T23:00:00.000Z', now)).toBe('31 Dec 2025');
+  it('formats times in Vietnam time (UTC+7): the time today, the day this year, the date before', () => {
+    expect(formatWhen('2026-10-03T11:35:20.000Z', now)).toBe('18:35:20');
+    expect(formatWhen('2026-10-02T16:05:00.000Z', now)).toBe('2 Oct 23:05');
+    // 23:00 UTC on 31 Dec 2025 is already 1 Jan 2026 in Vietnam: this year.
+    expect(formatWhen('2025-12-31T23:00:00.000Z', now)).toBe('1 Jan 06:00');
+    expect(formatWhen('2025-12-31T10:00:00.000Z', now)).toBe('31 Dec 2025');
     expect(formatWhen('not a date', now)).toBe('');
   });
 
@@ -78,11 +80,11 @@ describe('Fleet page helpers', () => {
   });
 
   it('derives health from drift checks and pull reports', () => {
-    expect(nodeHealth(instance, undefined, now)).toMatchObject({ tone: 'ok', label: 'Healthy', note: 'checked 11:35' });
+    expect(nodeHealth(instance, undefined, now)).toMatchObject({ tone: 'ok', label: 'Healthy', note: 'checked 18:35' });
     expect(nodeHealth({ ...instance, drift: { ...instance.drift, status: 'unreachable' } }, undefined, now)).toMatchObject({ tone: 'bad', label: 'Unreachable' });
     expect(nodeHealth({ ...instance, enabled: false }, undefined, now)).toMatchObject({ tone: 'off', label: 'Disabled' });
     const pull = { ...instance, syncMode: 'pull' as const, pull: { lastSeenAt: '2026-10-03T11:20:00.000Z', pollIntervalSeconds: 30, checkIn: 'missed' as const, hasCredential: true } };
-    expect(nodeHealth(pull, undefined, now)).toMatchObject({ tone: 'bad', label: 'Not checking in', note: 'last check-in 11:20:00' });
+    expect(nodeHealth(pull, undefined, now)).toMatchObject({ tone: 'bad', label: 'Not checking in', note: 'last check-in 18:20:00' });
   });
 
   it('reads a node certificate storage from what it last received', () => {

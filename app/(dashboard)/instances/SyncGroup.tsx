@@ -223,9 +223,9 @@ function MasterConnectionCard({ instanceSync }: { instanceSync: InstanceSyncProp
             <SettingRow label="Last sync">
               <span className="flex min-h-9 items-center">
                 {slave.lastSyncError ? (
-                  <StatusDot tone="warn" label={slave.lastSyncAt ? `${slave.lastSyncAt} (${slave.lastSyncError})` : "No sync yet"} />
+                  <StatusDot tone="warn" label={slave.lastSyncAt ? `${at(slave.lastSyncAt)} (${slave.lastSyncError})` : "No sync yet"} />
                 ) : (
-                  <StatusDot tone={slave.lastSyncAt ? "ok" : "off"} label={slave.lastSyncAt ?? "No sync yet"} />
+                  <StatusDot tone={slave.lastSyncAt ? "ok" : "off"} label={slave.lastSyncAt ? at(slave.lastSyncAt) : "No sync yet"} />
                 )}
               </span>
             </SettingRow>
@@ -335,7 +335,7 @@ function ReplicasCard({ master, canWrite }: { master: NonNullable<InstanceSyncPr
                     <span className="num text-xs text-muted-foreground [overflow-wrap:anywhere]">{instance.baseUrl}</span>
                   )}
                   <span className="text-xs text-muted-foreground">
-                    {instance.lastSyncAt ? `Last sync: ${instance.lastSyncAt}` : "No sync yet"}
+                    {instance.lastSyncAt ? `Last sync: ${at(instance.lastSyncAt)}` : "No sync yet"}
                   </span>
                   {instance.lastSyncError && <span className="text-xs text-bad">{instance.lastSyncError}</span>}
                   <SyncKeyPinStatus pin={instance.syncKeyPin} />

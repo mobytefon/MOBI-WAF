@@ -127,7 +127,7 @@ describe('sign-in health', () => {
         severity: 'critical',
         title: 'People cannot sign in through the directory "Corp LDAP"',
         detail:
-          'Service account bind: invalid credentials (LDAP result 49) (the last 3 checks in a row, failing since 2026-10-03 09:00 UTC). Accounts from other sign-in methods are not affected.',
+          'Service account bind: invalid credentials (LDAP result 49) (the last 3 checks in a row, failing since 2026-10-03 16:00 UTC+7). Accounts from other sign-in methods are not affected.',
         actions: [{ label: 'Open directories', route: '/ldap' }],
       }),
       expect.objectContaining({

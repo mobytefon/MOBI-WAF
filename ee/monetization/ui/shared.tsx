@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import { decimalToMicros, formatMoney, microsToDecimal } from "../money";
+import { zoned } from "@/src/lib/display-time";
 
 export const API_BASE = "/api/v1/monetization";
 
@@ -55,17 +56,17 @@ export function monthName(day: string): string {
 const pad = (value: number) => String(value).padStart(2, "0");
 
 /**
- * A timestamp in UTC, short: "11:35" today, "2 Oct 17:40" this year,
+ * A timestamp in Vietnam time (UTC+7), short: "11:35" today, "2 Oct 17:40" this year,
  * "2 Oct 2025" before. `now` is the page's reference time (server-rendered,
  * so the text does not change on hydration).
  */
 export function shortTime(iso: string, now: string): string {
-  const at = new Date(iso);
-  const ref = new Date(now);
+  const at = zoned(iso);
+  const ref = zoned(now);
   if (Number.isNaN(at.getTime())) return iso;
   const time = `${pad(at.getUTCHours())}:${pad(at.getUTCMinutes())}`;
   const day = `${at.getUTCDate()} ${SHORT_MONTHS[at.getUTCMonth()]}`;
-  if (iso.slice(0, 10) === now.slice(0, 10)) return time;
+  if (at.toISOString().slice(0, 10) === ref.toISOString().slice(0, 10)) return time;
   if (at.getUTCFullYear() === ref.getUTCFullYear()) return `${day} ${time}`;
   return `${day} ${at.getUTCFullYear()}`;
 }

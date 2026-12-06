@@ -115,7 +115,9 @@ describe('hostConfigSummaries', () => {
   });
 
   it('formats days in UTC', () => {
-    expect(dayText('2026-12-31T23:30:00.000Z')).toBe('31 Dec 2026');
+    // Vietnam time: 23:30 UTC on 31 Dec is 06:30 on 1 Jan.
+    expect(dayText('2026-12-31T23:30:00.000Z')).toBe('1 Jan 2027');
+    expect(dayText('2026-12-31T10:00:00.000Z')).toBe('31 Dec 2026');
     expect(dayText('nonsense')).toBe('');
   });
 });

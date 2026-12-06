@@ -21,6 +21,7 @@ import {
   type SharedStateStatusActionResult,
   type SharedStateView,
 } from "../shared-state/types";
+import { DISPLAY_TIME_ZONE_LABEL, formatVn } from "@/src/lib/display-time";
 
 type Props = {
   view: SharedStateView;
@@ -45,7 +46,7 @@ function Row({ label, hint, children }: { label: string; hint?: ReactNode; child
 function formatTime(iso: string | null): string {
   if (!iso) return "never";
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "never" : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? "never" : `${formatVn(date, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })} ${DISPLAY_TIME_ZONE_LABEL}`;
 }
 
 function StatusPanel({ status, onRefresh, pending }: { status: SharedStateStatus | null; onRefresh: () => void; pending: boolean }) {

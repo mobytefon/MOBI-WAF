@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import type { CampaignStatus, CampaignSummary, ItemOutcome, ReviewScope } from "../types";
+import { DISPLAY_TIME_ZONE_LABEL, formatVn } from "@/src/lib/display-time";
 
 async function readError(response: Response): Promise<string> {
   try {
@@ -41,13 +42,13 @@ export function Field({ label, htmlFor, children, hint }: { label: string; htmlF
 export function formatDay(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { dateStyle: "medium" });
+  return Number.isNaN(date.getTime()) ? value : formatVn(date, { dateStyle: "medium" });
 }
 
 export function formatDateTime(value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return Number.isNaN(date.getTime()) ? value : `${formatVn(date, { dateStyle: "medium", timeStyle: "short" })} ${DISPLAY_TIME_ZONE_LABEL}`;
 }
 
 export function StatusBadge({ status, overdue }: { status: CampaignStatus; overdue: boolean }) {

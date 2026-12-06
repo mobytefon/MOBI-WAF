@@ -132,7 +132,7 @@ describe('API monetization page', () => {
     expect(html).toContain('Charged for requests, October');
     expect(html).toContain('4 charged, 40 free');
     expect(html).toContain('Metered requests, October');
-    expect(html).toContain('To 11:36 today');
+    expect(html).toContain('To 18:36 today');
     expect(html).toContain('Prepaid balances');
     expect(html).toContain('Held for 1 consumer');
     expect(html).toContain('Top consumers, October');
@@ -156,7 +156,7 @@ describe('API monetization page', () => {
     expect(html).toContain('-€0.001');
     expect(html).toContain('No plan');
     expect(html).toContain('40 of 1,000');
-    expect(html).toContain('used <span class="num">11:35</span>');
+    expect(html).toContain('used <span class="num">18:35</span>');
     expect(html).toContain('aria-label="More actions for Acme"');
   });
 

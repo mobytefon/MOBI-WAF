@@ -9,6 +9,7 @@ import type { ProxyHost } from "./models/proxy-hosts";
 import type { HostCertificate, ProtectionInput } from "./proxy-host-view";
 import { RENEWAL_LABELS } from "./proxy-host-view";
 import { hostModeOf } from "./waf-host-mode";
+import { zoned } from "@/src/lib/display-time";
 
 export const HOST_EDITOR_SECTIONS = ["routing", "security", "access", "certificate", "headers", "advanced"] as const;
 export type HostEditorSection = (typeof HOST_EDITOR_SECTIONS)[number];
@@ -37,9 +38,9 @@ const POLICY_LABELS: Record<string, string> = {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
-/** "28 Dec 2026" (UTC). */
+/** "28 Dec 2026" (Vietnam time, UTC+7). */
 export function dayText(iso: string): string {
-  const date = new Date(iso);
+  const date = zoned(iso);
   if (Number.isNaN(date.getTime())) return "";
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }

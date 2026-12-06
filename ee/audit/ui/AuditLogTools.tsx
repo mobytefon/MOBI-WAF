@@ -20,8 +20,9 @@ export const selectClass =
 
 function exportUrl(format: string, from: string, to: string): string {
   const params = new URLSearchParams({ format });
-  if (from) params.set("from", from);
-  if (to) params.set("to", to);
+  // The dates are Vietnam (UTC+7) days: send them as instants with that offset.
+  if (from) params.set("from", `${from}T00:00:00+07:00`);
+  if (to) params.set("to", `${to}T23:59:59.999+07:00`);
   return `/api/v1/audit-log/export?${params.toString()}`;
 }
 
@@ -58,11 +59,11 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor="export-from">From (UTC)</Label>
+            <Label htmlFor="export-from">From (UTC+7)</Label>
             <Input id="export-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="export-to">To (UTC)</Label>
+            <Label htmlFor="export-to">To (UTC+7)</Label>
             <Input id="export-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
           </div>
         </div>

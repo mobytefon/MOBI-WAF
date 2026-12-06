@@ -1,16 +1,17 @@
 import Link from "next/link";
 import type { WafSettingsPageData } from "./waf-settings-shared";
+import { zoned } from "@/src/lib/display-time";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const fmt = (value: number) => value.toLocaleString("en-US");
 
-/** The seven UTC days ending today, labelled "27 Sep" at the start and at a new month, else by day. */
+/** The seven Vietnam (UTC+7) days ending today, labelled "27 Sep" at the start and at a new month, else by day. */
 function lastSevenDays(to: number, daily: { day: string; count: number }[]): { label: string; count: number; key: string }[] {
   const counts = new Map(daily.map((row) => [row.day, row.count]));
   const days: { label: string; count: number; key: string }[] = [];
   let previousMonth = -1;
   for (let offset = 6; offset >= 0; offset--) {
-    const date = new Date((to - offset * 86_400) * 1000);
+    const date = zoned((to - offset * 86_400) * 1000);
     const key = date.toISOString().slice(0, 10);
     const month = date.getUTCMonth();
     const label = previousMonth === month ? String(date.getUTCDate()) : `${date.getUTCDate()} ${MONTHS[month]}`;

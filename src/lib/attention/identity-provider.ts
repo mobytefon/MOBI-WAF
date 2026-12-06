@@ -13,11 +13,12 @@
 import { can } from "@/src/lib/permissions";
 import { getIdentityHealth } from "@/src/lib/identity-health";
 import type { AttentionItem, AttentionProvider } from "./types";
+import { vnStamp } from "@/src/lib/display-time";
 
 type Item = Omit<AttentionItem, "source">;
 
 function utc(iso: string): string {
-  return `${iso.slice(0, 16).replace("T", " ")} UTC`;
+  return vnStamp(iso) || iso;
 }
 
 export const identityAttentionProvider: AttentionProvider = {

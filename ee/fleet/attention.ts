@@ -8,6 +8,7 @@ import { can } from "@/src/lib/permissions";
 import { getInstanceMode } from "@/src/lib/instance-sync";
 import { APP_VERSION } from "@/src/lib/app-version";
 import { listFleetInstances } from "./environments";
+import { vnStamp } from "@/src/lib/display-time";
 
 export const fleetAttentionProvider: AttentionProvider = {
   id: "fleet",
@@ -45,7 +46,7 @@ export const fleetAttentionProvider: AttentionProvider = {
           id: `pull:${instance.id}`,
           severity: "warning",
           title: `${instance.name} stopped checking in`,
-          detail: `The pull replica last asked for its configuration ${instance.pull.lastSeenAt ? `at ${instance.pull.lastSeenAt.slice(0, 16).replace("T", " ")} UTC` : "never"}.`,
+          detail: `The pull replica last asked for its configuration ${instance.pull.lastSeenAt ? `at ${vnStamp(instance.pull.lastSeenAt) || instance.pull.lastSeenAt}` : "never"}.`,
           actions: open,
           at: instance.pull.lastSeenAt,
         });
