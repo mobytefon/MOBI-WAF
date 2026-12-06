@@ -973,8 +973,8 @@ function tuningRuleIds(waf: WafSettings): Set<number> {
  */
 export const WEBSOCKET_UPGRADE_MATCHER: Record<string, unknown> = {
   header: {
-    Connection: ['*Upgrade*'],
-    Upgrade: ['websocket'],
+    Connection: ['*Upgrade*', '*upgrade*'],
+    Upgrade: ['websocket', 'WebSocket'],
   },
 };
 

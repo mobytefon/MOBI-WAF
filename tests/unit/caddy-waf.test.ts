@@ -412,8 +412,8 @@ describe('buildWafHandlerEntry — WebSocket bypass', () => {
     const not = match.not as Array<Record<string, unknown>>;
     expect(Array.isArray(not)).toBe(true);
     const header = not[0].header as Record<string, string[]>;
-    expect(header.Connection).toEqual(['*Upgrade*']);
-    expect(header.Upgrade).toEqual(['websocket']);
+    expect(header.Connection).toEqual(['*Upgrade*', '*upgrade*']);
+    expect(header.Upgrade).toEqual(['websocket', 'WebSocket']);
   });
 
   it('does NOT emit a ctl:ruleEngine=off SecLang bypass (the broken approach)', () => {
