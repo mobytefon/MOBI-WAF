@@ -1,11 +1,11 @@
 /**
  * MOBI-WAF: times shown in Vietnam time (UTC+7), analytics buckets aligned
- * to it, and the CrowdSec subpages kept out of the sidebar.
+ * to it, and the Botnet subpages kept out of the sidebar.
  */
 import { describe, expect, it } from 'vitest';
 import { fromZonedInputValue, toZonedInputValue, zoned } from '@/src/lib/display-time';
 import { resolveRange } from '@/src/lib/analytics/range';
-import { formatWhen } from '@/app/(dashboard)/crowdsec/format';
+import { formatWhen } from '@/app/(dashboard)/botnet/format';
 import { NAV_GROUPS, NAV_PAGES } from '@/src/lib/navigation';
 
 const AT = Date.UTC(2026, 9, 3, 18, 30, 5); // 3 Oct 2026 18:30:05 UTC = 4 Oct 01:30:05 UTC+7
@@ -23,7 +23,7 @@ describe('display time (UTC+7)', () => {
     expect(fromZonedInputValue('2026-10-04')).toBeNull();
   });
 
-  it('labels CrowdSec times UTC+7', () => {
+  it('labels Botnet times UTC+7', () => {
     expect(formatWhen('2026-10-03T18:30:05Z')).toBe('4 Oct 2026, 01:30:05 UTC+7');
   });
 
@@ -35,11 +35,11 @@ describe('display time (UTC+7)', () => {
   });
 });
 
-describe('CrowdSec in the sidebar', () => {
-  it('lists only the CrowdSec dashboard; its subpages stay in the command palette', () => {
+describe('Botnet in the sidebar', () => {
+  it('lists only the Botnet dashboard; its subpages stay in the command palette', () => {
     const security = NAV_GROUPS.flatMap((g) => g.entries).find((e) => e.key === 'security')!;
     const shown = security.pages.filter((p) => !p.hideInSidebar).map((p) => p.href);
-    expect(shown.filter((href) => href.startsWith('/crowdsec'))).toEqual(['/crowdsec']);
-    expect(NAV_PAGES.map((p) => p.href)).toEqual(expect.arrayContaining(['/crowdsec/alerts', '/crowdsec/decisions', '/crowdsec/whitelists', '/crowdsec/settings']));
+    expect(shown.filter((href) => href.startsWith('/botnet'))).toEqual(['/botnet']);
+    expect(NAV_PAGES.map((p) => p.href)).toEqual(expect.arrayContaining(['/botnet/alerts', '/botnet/decisions', '/botnet/whitelists', '/botnet/settings']));
   });
 });

@@ -26,7 +26,7 @@ export const CROWDSEC_DASHBOARD_USER_AGENT = `${CROWDSEC_DASHBOARD_TYPE}/${APP_V
 export const CROWDSEC_DASHBOARD_MACHINE = "ingressi-web";
 
 /** A satellite does not change decisions: they are managed on the central node. */
-export const CROWDSEC_MANAGED_ON_CENTRAL = "CrowdSec decisions are managed on the central node";
+export const CROWDSEC_MANAGED_ON_CENTRAL = "Botnet decisions are managed on the central node";
 
 export type CrowdSecNodeKind = "log_processor" | "bouncer";
 export type CrowdSecNodeState = "ok" | "stale" | "offline";

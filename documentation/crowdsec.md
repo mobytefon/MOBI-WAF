@@ -1,5 +1,7 @@
 # CrowdSec
 
+> **In the dashboard this feature is called "Botnet".** Its pages are under `/botnet` (**Observe → Security events → Botnet**; the old `/crowdsec` addresses redirect there), the host editor card is **Botnet protection**, and the pages show scenarios without the `crowdsecurity/` author and origins in words (detected, manual, community blocklist). The REST API, permission ids and settings keys keep the `crowdsec` name.
+
 [CrowdSec](https://www.crowdsec.net/) adds a layer that blocks client addresses by what they do. It reads Caddy's access log, applies its scenarios (scanning, brute force, known CVE probes…) and decides to ban the addresses behind them. It also pulls the community blocklist: addresses other CrowdSec users have seen attacking.
 
 The Caddy bouncer ([caddy-crowdsec-bouncer](https://github.com/hslatman/caddy-crowdsec-bouncer), HTTP handler only) keeps every decision in memory, refreshing it in stream mode. On each host that uses it, the bouncer runs **first, before rate limiting and the WAF**. A blocked address gets a 403 (429 for a throttle decision) and costs no WAF inspection or upstream request. CrowdSec complements the WAF (Coraza/OWASP CRS) rather than replacing it.
@@ -33,9 +35,9 @@ The Caddy bouncer ([caddy-crowdsec-bouncer](https://github.com/hslatman/caddy-cr
 
 4. Behind a load balancer or CDN, set **Host defaults → Trusted proxies**. Caddy then records, and the bouncer then checks, the visitor's address rather than the proxy's.
 
-5. Open **Observe → Security events → CrowdSec → Settings**. Turn **CrowdSec on**, then choose:
+5. Open **Observe → Security events → Botnet → Settings**. Turn **Botnet protection on**, then choose:
    - **Apply to all hosts**, or
-   - per host, in the host editor (**Security → CrowdSec**): *Global setting*, *On* or *Off*.
+   - per host, in the host editor (**Security → Botnet protection**): *Global setting*, *On* or *Off*.
 
    Hosts are not affected until you do one of these.
 

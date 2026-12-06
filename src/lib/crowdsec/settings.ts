@@ -68,7 +68,7 @@ const SETTINGS_FIELDS = ["enabled", "apply_to_all_hosts", "ticker_interval", "la
  */
 export function crowdSecSettingsError(value: Record<string, unknown>): string | null {
   const unknownKeys = Object.keys(value).filter((key) => !(SETTINGS_FIELDS as readonly string[]).includes(key));
-  if (unknownKeys.length > 0) return `CrowdSec settings have unknown field(s): ${unknownKeys.join(", ")}`;
+  if (unknownKeys.length > 0) return `Botnet settings have unknown field(s): ${unknownKeys.join(", ")}`;
   for (const key of ["enabled", "apply_to_all_hosts"] as const) {
     if (typeof value[key] !== "boolean") return `crowdsec.${key} must be true or false`;
   }

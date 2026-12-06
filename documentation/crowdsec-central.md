@@ -6,7 +6,7 @@ When the proxy runs on several nodes, [CrowdSec](crowdsec.md) can be managed fro
 - **Decisions.** The central local API turns every node's alerts into decisions.
 - **Bouncers.** Every node's Caddy bouncer pulls the decisions from the central local API. An address banned because of traffic on one node is blocked on all of them.
 
-Everything is managed on the central node's dashboard, under **Security events → CrowdSec**:
+Everything is managed on the central node's dashboard, under **Security events → Botnet**:
 
 | Page | What it shows or changes |
 | --- | --- |

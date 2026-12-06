@@ -17,7 +17,7 @@ export function crowdSecApiErrorResponse(error: unknown): NextResponse {
 export function crowdSecNotConfiguredResponse(): NextResponse | null {
   if (isCrowdSecConfigured()) return null;
   return NextResponse.json(
-    { error: "CrowdSec is not configured on this instance (see docker-compose.crowdsec.yml)", code: "CROWDSEC_NOT_CONFIGURED" },
+    { error: "Botnet protection is not set up on this instance", code: "CROWDSEC_NOT_CONFIGURED" },
     { status: 404 }
   );
 }

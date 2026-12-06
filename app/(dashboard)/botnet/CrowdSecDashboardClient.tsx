@@ -14,6 +14,7 @@ import type { CrowdSecDashboard } from "@/src/lib/crowdsec/dashboard";
 import { CROWDSEC_RANGES, DASHBOARD_ALERT_LIMIT, type CrowdSecRange } from "@/src/lib/crowdsec/ranges";
 import { countryName } from "../analytics/present";
 import { CrowdSecError, CrowdSecShell } from "./CrowdSecShell";
+import { scenarioLabel } from "./format";
 
 const WorldMap = dynamic(() => import("../analytics/WorldMapInner"), {
   ssr: false,
@@ -34,10 +35,10 @@ export type CrowdSecDashboardProps = {
 
 export default function CrowdSecDashboardClient({ range, configured, dashboard, error, protectedHosts, enabledHosts, canOpenSecurity }: CrowdSecDashboardProps) {
   const router = useRouter();
-  const alertsHref = (filter: string, value: string) => `/crowdsec/alerts?range=${range}&${filter}=${encodeURIComponent(value)}`;
+  const alertsHref = (filter: string, value: string) => `/botnet/alerts?range=${range}&${filter}=${encodeURIComponent(value)}`;
   return (
     <CrowdSecShell
-      title="CrowdSec"
+      title="Botnet"
       description={`Alerts and decisions of the ${CROWDSEC_RANGES[range].label}.`}
       configured={configured}
       canOpenSecurity={canOpenSecurity}
@@ -46,7 +47,7 @@ export default function CrowdSecDashboardClient({ range, configured, dashboard, 
           label="Time range"
           mono
           value={range}
-          onChange={(next) => router.push(`/crowdsec?range=${next}`)}
+          onChange={(next) => router.push(`/botnet?range=${next}`)}
           options={(Object.keys(CROWDSEC_RANGES) as CrowdSecRange[]).map((value) => ({ value, label: value }))}
         />
       }
@@ -60,28 +61,32 @@ export default function CrowdSecDashboardClient({ range, configured, dashboard, 
             </Banner>
           )}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <KpiTile label="Alerts" value={formatCount(dashboard.alerts)} color="var(--waf)" note={`${formatCount(dashboard.attackers)} sources`} href={`/crowdsec/alerts?range=${range}`} />
+            <KpiTile label="Alerts" value={formatCount(dashboard.alerts)} color="var(--waf)" note={`${formatCount(dashboard.attackers)} sources`} href={`/botnet/alerts?range=${range}`} />
             <KpiTile
               label="Active decisions"
               value={dashboard.activeDecisions ? formatCount(dashboard.activeDecisions.local) : "—"}
               color="var(--rl)"
-              note="CrowdSec's own and manual"
-              href="/crowdsec/decisions"
+              note="detected and manual"
+              href="/botnet/decisions"
             />
             <KpiTile
               label="Community blocklist"
               value={dashboard.activeDecisions ? formatCount(dashboard.activeDecisions.community + dashboard.activeDecisions.lists) : "—"}
               color="var(--access)"
-              note={dashboard.activeDecisions ? "addresses from CAPI and lists" : "metrics not available"}
+              note={dashboard.activeDecisions ? "addresses from the community and lists" : "figures not available"}
             />
-            <KpiTile label="Protected hosts" value={`${protectedHosts} / ${enabledHosts}`} color="var(--served)" note="enabled hosts using the bouncer" href="/crowdsec/settings" />
+            <KpiTile label="Protected hosts" value={`${protectedHosts} / ${enabledHosts}`} color="var(--served)" note="enabled hosts with botnet protection" href="/botnet/settings" />
           </div>
           <SectionCard title="Alerts by scenario" headingLevel={2} padded>
             <StackedBarChart
               title="Alerts by scenario"
               buckets={dashboard.chart.buckets}
               stepSeconds={CROWDSEC_RANGES[range].bucketMs / 1000}
-              series={dashboard.chart.series.map((series, index) => ({ ...series, color: SERIES_COLORS[index % SERIES_COLORS.length] }))}
+              series={dashboard.chart.series.map((series, index) => ({
+                ...series,
+                label: series.key === "other" ? series.label : scenarioLabel(series.key),
+                color: SERIES_COLORS[index % SERIES_COLORS.length],
+              }))}
               emptyText="No alerts in this period."
             />
           </SectionCard>
@@ -90,7 +95,7 @@ export default function CrowdSecDashboardClient({ range, configured, dashboard, 
               title="Scenarios"
               unit="Alerts"
               mono
-              rows={dashboard.topScenarios.map((row) => ({ ...row, href: alertsHref("scenario", row.key) }))}
+              rows={dashboard.topScenarios.map((row) => ({ ...row, label: scenarioLabel(row.key), href: alertsHref("scenario", scenarioLabel(row.key)) }))}
               total={dashboard.alerts}
               emptyText="No alerts in this period."
             />

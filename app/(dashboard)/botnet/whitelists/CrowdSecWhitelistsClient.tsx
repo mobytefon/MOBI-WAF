@@ -22,14 +22,14 @@ import {
 } from "../actions";
 import { CrowdSecShell } from "../CrowdSecShell";
 import { useCrowdSecNode } from "../CrowdSecNodeContext";
-import { formatWhen } from "../format";
+import { engineMessage, formatWhen } from "../format";
 
 const KINDS: { value: WhitelistKind; label: string; placeholder: string; hint: string }[] = [
   { value: "ip", label: "IP addresses", placeholder: "192.0.2.10\n2001:db8::1", hint: "One address per line (or separated by commas)." },
   { value: "cidr", label: "CIDR ranges", placeholder: "10.0.0.0/8\n192.168.0.0/16", hint: "One range per line." },
   { value: "asn", label: "AS numbers", placeholder: "131429, 45899, 18403", hint: "Networks by AS number (AS prefix optional); matched with the GeoIP ASN database." },
   { value: "country", label: "Countries", placeholder: "VN", hint: "Two-letter country codes (ISO 3166-1)." },
-  { value: "expression", label: "Expression", placeholder: "evt.Meta.http_path startsWith '/healthz'", hint: "One CrowdSec (expr) expression on the event; it whitelists when true." },
+  { value: "expression", label: "Expression", placeholder: "evt.Meta.http_path startsWith '/healthz'", hint: "One expression on the request event; it whitelists when true." },
 ];
 const KIND_LABEL = Object.fromEntries(KINDS.map((kind) => [kind.value, kind.label])) as Record<WhitelistKind, string>;
 
@@ -49,22 +49,22 @@ export type CrowdSecWhitelistsProps = {
 function ApplyStatus({ generation, managed }: Pick<CrowdSecWhitelistsProps, "generation" | "managed">) {
   if (!managed) {
     return (
-      <Banner tone="warn" title="The whitelists are not handed to CrowdSec.">
-        CROWDSEC_MANAGED_DIR is not set or its directory is missing on this web node; start the stack with docker-compose.crowdsec.yml.
+      <Banner tone="warn" title="The whitelists are not handed to the Botnet engine.">
+        The folder this node shares with the detection service is missing. See the deployment guide.
       </Banner>
     );
   }
   const result = managed.result;
   if (result && result.generation === generation) {
     return result.ok ? (
-      <Banner tone="ok">Applied by CrowdSec {formatWhen(result.at)}.</Banner>
+      <Banner tone="ok">Applied by the Botnet engine {formatWhen(result.at)}.</Banner>
     ) : (
-      <Banner tone="bad" title="CrowdSec refused the whitelists, so it keeps the previous ones.">
-        <span className="num [overflow-wrap:anywhere]">{result.message}</span>
+      <Banner tone="bad" title="The Botnet engine refused the whitelists, so it keeps the previous ones.">
+        <span className="num [overflow-wrap:anywhere]">{engineMessage(result.message)}</span>
       </Banner>
     );
   }
-  return <Banner tone="info">Waiting for CrowdSec to apply the latest change (this takes a few seconds).</Banner>;
+  return <Banner tone="info">Waiting for the Botnet engine to apply the latest change (this takes a few seconds).</Banner>;
 }
 
 export default function CrowdSecWhitelistsClient({ configured, generation, whitelists, managed, canWrite, canOpenSecurity }: CrowdSecWhitelistsProps) {
@@ -86,7 +86,7 @@ export default function CrowdSecWhitelistsClient({ configured, generation, white
     start(async () => {
       const result = draft.id === null ? await createCrowdSecWhitelistAction(inputOf(draft)) : await updateCrowdSecWhitelistAction(draft.id, inputOf(draft));
       if (result.ok) {
-        toast.success(`Saved "${result.value.name}"; CrowdSec applies it in a few seconds`);
+        toast.success(`Saved "${result.value.name}"; it applies in a few seconds`);
         setDraft(null);
         router.refresh();
       } else toast.error(result.error);
@@ -110,7 +110,7 @@ export default function CrowdSecWhitelistsClient({ configured, generation, white
     start(async () => {
       const result = await reapplyCrowdSecWhitelistsAction();
       if (result.ok) {
-        toast.success("Handed to CrowdSec again");
+        toast.success("Handed to the Botnet engine again");
         router.refresh();
       } else toast.error(result.error);
     });
@@ -119,7 +119,7 @@ export default function CrowdSecWhitelistsClient({ configured, generation, white
   return (
     <CrowdSecShell
       title="Whitelists"
-      description="Log lines that match a whitelist raise no CrowdSec alert, so no ban. IP and CIDR entries are also kept out of the community blocklist."
+      description="Requests that match a whitelist raise no botnet alert, so no ban. IP and CIDR entries are also kept out of the community blocklist."
       configured={configured}
       canOpenSecurity={canOpenSecurity}
       actions={
@@ -135,13 +135,13 @@ export default function CrowdSecWhitelistsClient({ configured, generation, white
     >
       {whitelistReplica && (
         <Banner tone="info" title="These whitelists come from the master instance.">
-          They are changed on the master&apos;s dashboard and reach this node with instance sync; this node&apos;s CrowdSec applies them.
+          They are changed on the master&apos;s dashboard and reach this node with instance sync; this node applies them.
         </Banner>
       )}
       <ApplyStatus generation={generation} managed={managed} />
       <SectionCard title="Whitelists" count={whitelists.length} headingLevel={2}>
         {whitelists.length === 0 ? (
-          <EmptyState compact title="No whitelists" description="Add your monitoring, partners' networks or trusted ASNs so CrowdSec never bans them." />
+          <EmptyState compact title="No whitelists" description="Add your monitoring, partners' networks or trusted ASNs so they are never banned." />
         ) : (
           <Table>
             <TableHeader>
@@ -236,7 +236,7 @@ export default function CrowdSecWhitelistsClient({ configured, generation, white
       )}
       {preview && (
         <AppDialog open onClose={() => setPreview(null)} title={`zz-ingressi-${preview.id}.yaml`} maxWidth="lg">
-          <p className="mb-2 text-[13px] text-muted-foreground">The parser whitelist CrowdSec loads in /etc/crowdsec/parsers/s02-enrich/.</p>
+          <p className="mb-2 text-[13px] text-muted-foreground">The rule the Botnet engine loads for this whitelist.</p>
           <pre className="num max-h-96 overflow-auto rounded-md border border-line bg-raise p-3 text-xs">{preview.yaml}</pre>
         </AppDialog>
       )}

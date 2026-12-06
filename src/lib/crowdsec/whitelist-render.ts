@@ -42,7 +42,7 @@ export function whitelistExpression(entry: Pick<CrowdSecWhitelist, "kind" | "val
 /** The parser whitelist file of one entry. */
 export function renderWhitelistYaml(entry: CrowdSecWhitelist): string {
   const lines = [
-    `# Managed by Ingressi (CrowdSec whitelist #${entry.id}); changes made here are overwritten.`,
+    `# Managed by Ingressi (Botnet whitelist #${entry.id}); changes made here are overwritten.`,
     `name: ${quote(`ingressi/wl-${entry.id}`)}`,
     `description: ${quote(`Ingressi whitelist: ${entry.name}`)}`,
     "whitelist:",

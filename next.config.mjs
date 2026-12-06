@@ -90,6 +90,9 @@ const nextConfig = {
         destination: '/proxy-hosts/:id/edit?section=routing',
         permanent: false,
       },
+      // The botnet protection pages were first published under /crowdsec.
+      { source: '/crowdsec', destination: '/botnet', permanent: true },
+      { source: '/crowdsec/:path*', destination: '/botnet/:path*', permanent: true },
     ];
   },
   // Security headers (CSP, etc.) are set per-request in proxy.ts middleware

@@ -15,7 +15,7 @@ import type { ActiveDecision } from "@/src/lib/crowdsec/decisions";
 import type { CrowdSecDecision } from "@/src/lib/crowdsec/lapi-client";
 import { deleteCrowdSecDecisionAction, lookupCrowdSecAddressAction, unbanCrowdSecAddressAction } from "../actions";
 import { CrowdSecError, CrowdSecShell } from "../CrowdSecShell";
-import { formatWhen } from "../format";
+import { formatWhen, originLabel, scenarioLabel } from "../format";
 import { BanDialog } from "./BanDialog";
 
 const PER_PAGE = 50;
@@ -42,7 +42,7 @@ export default function CrowdSecDecisionsClient({ configured, origin, decisions,
   const filtered = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return needle
-      ? decisions.filter((decision) => [decision.value, decision.scenario, decision.reason ?? "", decision.origin].some((text) => text.toLowerCase().includes(needle)))
+      ? decisions.filter((decision) => [decision.value, scenarioLabel(decision.scenario), decision.reason ?? "", originLabel(decision.origin)].some((text) => text.toLowerCase().includes(needle)))
       : decisions;
   }, [decisions, search]);
   const shown = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
@@ -79,7 +79,7 @@ export default function CrowdSecDecisionsClient({ configured, origin, decisions,
   return (
     <CrowdSecShell
       title="Decisions"
-      description="Addresses the Caddy bouncer blocks. CrowdSec adds them from its scenarios; you can add and delete them here."
+      description="Addresses the botnet protection blocks. They are added from what it detects, and you can add and delete them here."
       configured={configured}
       canOpenSecurity={canOpenSecurity}
       actions={canWrite && configured ? <Button onClick={() => setBanning(true)}>Ban an address</Button> : undefined}
@@ -87,13 +87,13 @@ export default function CrowdSecDecisionsClient({ configured, origin, decisions,
       {error && <CrowdSecError message={error} />}
       {origins.length > 0 && (
         <div className="flex flex-wrap gap-2 text-[13px]" aria-label="Active decisions by origin">
-          <Link href="/crowdsec/decisions" className={`rounded-full border px-3 py-1 ${origin ? "border-line2" : "border-brand bg-brand-tint"}`}>
+          <Link href="/botnet/decisions" className={`rounded-full border px-3 py-1 ${origin ? "border-line2" : "border-brand bg-brand-tint"}`}>
             All local
           </Link>
           {origins.map(([name, count]) => {
             const label = (
               <>
-                <span className="num">{name}</span> · {formatCount(count)}
+                <span>{originLabel(name)}</span> · {formatCount(count)}
               </>
             );
             // The community blocklist and other lists are too large to list: look an address up below.
@@ -104,7 +104,7 @@ export default function CrowdSecDecisionsClient({ configured, origin, decisions,
             ) : (
               <Link
                 key={name}
-                href={`/crowdsec/decisions?origin=${encodeURIComponent(name)}`}
+                href={`/botnet/decisions?origin=${encodeURIComponent(originLabel(name))}`}
                 className={`rounded-full border px-3 py-1 ${origin === name ? "border-brand bg-brand-tint" : "border-line2"}`}
               >
                 {label}
@@ -123,13 +123,13 @@ export default function CrowdSecDecisionsClient({ configured, origin, decisions,
         {lookupResult && (
           <div className="mt-3 text-[13px]">
             {lookupResult.decisions.length === 0 ? (
-              <p>No active decision for <span className="num">{lookupResult.address}</span>: the bouncer lets it through.</p>
+              <p>No active decision for <span className="num">{lookupResult.address}</span>: it is not blocked.</p>
             ) : (
               <>
                 <ul className="num flex flex-col gap-1">
                   {lookupResult.decisions.map((decision) => (
                     <li key={decision.id}>
-                      {decision.type} {decision.scope}:{decision.value} · {decision.origin} · {decision.scenario} · {decision.duration}
+                      {decision.type} {decision.scope}:{decision.value} · {originLabel(decision.origin)} · {scenarioLabel(decision.scenario)} · {decision.duration}
                     </li>
                   ))}
                 </ul>
@@ -150,7 +150,7 @@ export default function CrowdSecDecisionsClient({ configured, origin, decisions,
         actions={<Input className="w-56" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} placeholder="Search" aria-label="Search decisions" />}
       >
         {filtered.length === 0 ? (
-          <EmptyState compact title="No active decisions" description={search ? "Nothing matches the search." : "CrowdSec has not decided to block anything."} />
+          <EmptyState compact title="No active decisions" description={search ? "Nothing matches the search." : "Nothing is blocked by the botnet protection now."} />
         ) : (
           <Table>
             <TableHeader>
@@ -176,8 +176,8 @@ export default function CrowdSecDecisionsClient({ configured, origin, decisions,
                     {decision.type}
                     {decision.simulated && <span className="ml-1 text-xs text-muted-foreground">(simulated)</span>}
                   </TableCell>
-                  <TableCell className="num [overflow-wrap:anywhere]">{decision.scenario}</TableCell>
-                  <TableCell className="num">{decision.origin}</TableCell>
+                  <TableCell className="num [overflow-wrap:anywhere]">{scenarioLabel(decision.scenario)}</TableCell>
+                  <TableCell>{originLabel(decision.origin)}</TableCell>
                   <TableCell className="num whitespace-nowrap">{decision.until ? formatWhen(decision.until) : decision.duration}</TableCell>
                   <TableCell className="text-right">
                     {canWrite && (

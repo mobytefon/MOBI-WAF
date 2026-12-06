@@ -9,6 +9,7 @@ import { isIP } from "node:net";
 import { ApiClientError, ApiValidationError } from "../api-errors";
 import { getCrowdSecEnvironment, type CrowdSecEnvironment } from "./config";
 import { CROWDSEC_DASHBOARD_USER_AGENT, CROWDSEC_MANAGED_ON_CENTRAL } from "./nodes";
+import { banMinutesToGoDuration, parseBanDuration } from "./ban-duration";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const MANUAL_SCENARIO = "manual/ingressi";
@@ -90,15 +91,15 @@ const sessionHolder = globalThis as typeof globalThis & { [SESSION_KEY]?: Sessio
 
 function requireEnvironment(): CrowdSecEnvironment {
   const environment = getCrowdSecEnvironment();
-  if (!environment) throw new CrowdSecUnavailableError("CrowdSec is not configured on this instance");
+  if (!environment) throw new CrowdSecUnavailableError("Botnet protection is not set up on this instance");
   return environment;
 }
 
 /** A fetch failure as a message that names no host, path or credential. */
 function describeFailure(error: unknown): string {
-  if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return "the CrowdSec LAPI did not answer in time";
+  if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) return "the Botnet engine did not answer in time";
   const code = (error as { cause?: { code?: unknown } })?.cause?.code;
-  return typeof code === "string" && /^[A-Z_]+$/.test(code) ? `the CrowdSec LAPI is unreachable (${code})` : "the CrowdSec LAPI is unreachable";
+  return typeof code === "string" && /^[A-Z_]+$/.test(code) ? `the Botnet engine is unreachable (${code})` : "the Botnet engine is unreachable";
 }
 
 async function send(url: string, init: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
@@ -108,7 +109,7 @@ async function send(url: string, init: RequestInit, timeoutMs = REQUEST_TIMEOUT_
   try {
     return await fetch(url, { ...init, headers, redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
   } catch (error) {
-    throw new CrowdSecUnavailableError(`CrowdSec request failed: ${describeFailure(error)}`);
+    throw new CrowdSecUnavailableError(`Botnet engine request failed: ${describeFailure(error)}`);
   }
 }
 
@@ -118,13 +119,13 @@ async function readJson<T>(response: Response): Promise<T> {
   try {
     return JSON.parse(text) as T;
   } catch {
-    throw new CrowdSecUnavailableError("The CrowdSec LAPI sent an answer that is not JSON");
+    throw new CrowdSecUnavailableError("The Botnet engine sent an answer that is not JSON");
   }
 }
 
 async function login(environment: CrowdSecEnvironment): Promise<string> {
   if (!environment.machinePassword) {
-    throw new CrowdSecUnavailableError("CROWDSEC_MACHINE_PASSWORD is not set, so the dashboard cannot sign in to CrowdSec");
+    throw new CrowdSecUnavailableError("The dashboard has no account on the Botnet engine (its machine password is not set)");
   }
   const response = await send(`${environment.lapiUrl}/v1/watchers/login`, {
     method: "POST",
@@ -133,14 +134,14 @@ async function login(environment: CrowdSecEnvironment): Promise<string> {
   });
   if (response.status === 401 || response.status === 403) {
     await response.body?.cancel();
-    throw new CrowdSecUnavailableError("CrowdSec refused the dashboard's machine credentials");
+    throw new CrowdSecUnavailableError("The Botnet engine refused the dashboard's machine credentials");
   }
   if (!response.ok) {
     await response.body?.cancel();
-    throw new CrowdSecUnavailableError(`CrowdSec sign-in failed (HTTP ${response.status})`);
+    throw new CrowdSecUnavailableError(`Botnet engine sign-in failed (HTTP ${response.status})`);
   }
   const body = await readJson<{ token?: string; expire?: string }>(response);
-  if (!body?.token) throw new CrowdSecUnavailableError("CrowdSec sign-in returned no token");
+  if (!body?.token) throw new CrowdSecUnavailableError("Botnet engine sign-in returned no token");
   const expire = body.expire ? Date.parse(body.expire) : NaN;
   // Renew a minute early; without an expiry, after 30 minutes.
   const expiresAt = Number.isFinite(expire) ? expire - 60_000 : Date.now() + 30 * 60_000;
@@ -174,15 +175,15 @@ async function machineRequest<T>(path: string, init: RequestInit = {}): Promise<
     }
     if (response.status === 404) {
       await response.body?.cancel();
-      throw new ApiClientError("Not found in CrowdSec", 404);
+      throw new ApiClientError("Not found", 404);
     }
     if (!response.ok) {
       await response.body?.cancel();
-      throw new CrowdSecUnavailableError(`CrowdSec answered HTTP ${response.status}`);
+      throw new CrowdSecUnavailableError(`The Botnet engine answered HTTP ${response.status}`);
     }
     return await readJson<T>(response);
   }
-  throw new CrowdSecUnavailableError("CrowdSec refused the dashboard's machine credentials");
+  throw new CrowdSecUnavailableError("The Botnet engine refused the dashboard's machine credentials");
 }
 
 async function bouncerRequest<T>(path: string): Promise<T> {
@@ -190,7 +191,7 @@ async function bouncerRequest<T>(path: string): Promise<T> {
   const response = await send(`${environment.lapiUrl}${path}`, { headers: { "X-Api-Key": environment.bouncerKey } });
   if (!response.ok) {
     await response.body?.cancel();
-    throw new CrowdSecUnavailableError(`CrowdSec answered HTTP ${response.status} to the bouncer key`);
+    throw new CrowdSecUnavailableError(`The Botnet engine refused this node's key (HTTP ${response.status})`);
   }
   return await readJson<T>(response);
 }
@@ -283,7 +284,7 @@ export async function checkLapi(): Promise<{ ok: true } | { ok: false; error: st
     await machineRequest<unknown>("/v1/heartbeat");
     return { ok: true };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "CrowdSec is unreachable" };
+    return { ok: false, error: error instanceof Error ? error.message : "The Botnet engine is unreachable" };
   }
 }
 
@@ -296,7 +297,7 @@ export async function checkBouncerKey(): Promise<{ ok: true } | { ok: false; err
     await bouncerRequest<unknown>("/v1/decisions?ip=127.0.0.1");
     return { ok: true };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "CrowdSec is unreachable" };
+    return { ok: false, error: error instanceof Error ? error.message : "The Botnet engine is unreachable" };
   }
 }
 
@@ -314,7 +315,9 @@ export async function addDecision(input: NewDecision): Promise<number | null> {
   const target = parseCrowdSecTarget(input.target);
   if (!target) throw new ApiValidationError("Enter an IP address or a CIDR range");
   if (!["ban", "captcha", "throttle"].includes(input.type)) throw new ApiValidationError("Decision type must be ban, captcha or throttle");
-  if (!isCrowdSecDuration(input.duration)) throw new ApiValidationError('Duration must look like "4h", "30m" or "168h"');
+  const minutes = parseBanDuration(input.duration);
+  if (minutes === null) throw new ApiValidationError("Duration must be from 1 minute to 10 years, such as 30m, 4h, 7d or 2w");
+  const duration = banMinutesToGoDuration(minutes);
   const reason = input.reason.trim().slice(0, 500) || "Manual decision from the dashboard";
   const now = new Date().toISOString();
   const source = target.scope === "Ip"
@@ -337,7 +340,7 @@ export async function addDecision(input: NewDecision): Promise<number | null> {
         events: [],
         source,
         decisions: [
-          { duration: input.duration, origin: "cscli", scenario: reason, scope: target.scope, type: input.type, value: target.value },
+          { duration, origin: "cscli", scenario: reason, scope: target.scope, type: input.type, value: target.value },
         ],
       },
     ]),
@@ -391,7 +394,7 @@ export async function fetchCrowdSecMetrics(): Promise<CrowdSecMetrics | null> {
     const response = await send(environment.metricsUrl!, {}, 5_000);
     if (!response.ok) {
       await response.body?.cancel();
-      throw new CrowdSecUnavailableError(`CrowdSec metrics answered HTTP ${response.status}`);
+      throw new CrowdSecUnavailableError(`Botnet engine metrics answered HTTP ${response.status}`);
     }
     return parseCrowdSecMetrics(await response.text());
   });

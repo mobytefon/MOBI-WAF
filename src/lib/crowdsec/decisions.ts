@@ -81,7 +81,7 @@ export async function banFromDashboard(
     userId: actorUserId,
     action: "create",
     entityType: "crowdsec_decision",
-    summary: `Added a CrowdSec ${input.type} decision for ${input.target} (${input.duration})`,
+    summary: `Added a Botnet ${input.type} decision for ${input.target} (${input.duration})`,
     data: { target: input.target, type: input.type, duration: input.duration, reason: input.reason, bypassWhitelist: Boolean(input.bypassWhitelist) },
   });
   return { alertId };
@@ -89,7 +89,7 @@ export async function banFromDashboard(
 
 export async function unbanDecision(id: number, actorUserId: number | null): Promise<number> {
   const deleted = await deleteDecision(id);
-  await logAuditEvent({ userId: actorUserId, action: "delete", entityType: "crowdsec_decision", summary: `Deleted CrowdSec decision ${id}`, data: { id, deleted } });
+  await logAuditEvent({ userId: actorUserId, action: "delete", entityType: "crowdsec_decision", summary: `Deleted Botnet decision ${id}`, data: { id, deleted } });
   return deleted;
 }
 
@@ -99,7 +99,7 @@ export async function unbanAddress(address: string, actorUserId: number | null):
     userId: actorUserId,
     action: "delete",
     entityType: "crowdsec_decision",
-    summary: `Deleted every CrowdSec decision for ${address.trim()}`,
+    summary: `Deleted every Botnet decision for ${address.trim()}`,
     data: { target: address.trim(), deleted },
   });
   return deleted;

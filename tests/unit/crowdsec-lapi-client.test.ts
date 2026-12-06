@@ -66,6 +66,17 @@ describe("CrowdSec LAPI client", () => {
     expect(alert.decisions).toEqual([{ duration: "4h", origin: "cscli", scenario: "abuse", scope: "Range", type: "ban", value: "192.0.2.0/24" }]);
   });
 
+  it("sends any ban length as the hours and minutes the engine takes", async () => {
+    fetchMock
+      .mockResolvedValueOnce(reply(200, { token: "jwt" }))
+      .mockResolvedValueOnce(reply(201, ["1"]))
+      .mockResolvedValueOnce(reply(201, ["2"]));
+    await addDecision({ target: "192.0.2.1", type: "ban", duration: "7d", reason: "" });
+    await addDecision({ target: "192.0.2.1", type: "ban", duration: "90m", reason: "" });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)[0].decisions[0].duration).toBe("168h");
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body)[0].decisions[0].duration).toBe("1h30m");
+  });
+
   it("refuses bad decisions before asking CrowdSec", async () => {
     await expect(addDecision({ target: "example.com", type: "ban", duration: "4h", reason: "" })).rejects.toThrow(/IP address/);
     await expect(addDecision({ target: "192.0.2.1", type: "ban", duration: "4 hours", reason: "" })).rejects.toThrow(/Duration/);
