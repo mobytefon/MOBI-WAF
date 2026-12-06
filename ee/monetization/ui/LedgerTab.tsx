@@ -15,6 +15,7 @@ import type { ConsumerView, LedgerEntryView, LedgerPage } from "../types";
 import type { X402PaymentPage } from "../x402/payments";
 import { money } from "./shared";
 import { X402PaymentsTable } from "./X402Tab";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 const ALL = "all";
 const TYPE_LABELS = {
@@ -122,7 +123,7 @@ export default function LedgerTab({
         <Table aria-busy={pending}>
           <TableHeader>
             <TableRow>
-              <TableHead>Time (UTC+7)</TableHead>
+              <TableHead>Time ({DISPLAY_TIME_ZONE_LABEL})</TableHead>
               <TableHead>Consumer</TableHead>
               <TableHead>Type</TableHead>
               <TableHead className="text-right">Amount</TableHead>

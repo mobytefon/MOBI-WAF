@@ -7,6 +7,7 @@
  * highest value; the request chart above carries the data table.
  */
 import { niceMax, formatBucketTime } from "@/components/ui/chart-format";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 type Props = {
   /** Bucket start times, ms. */
@@ -43,7 +44,7 @@ export function ErrorShareLine({ buckets, stepSeconds, requests, errors, thresho
   const area = n > 0 ? `${line} L${x(n - 1).toFixed(1)} ${VIEW_H} L${x(0).toFixed(1)} ${VIEW_H} Z` : "";
   const summary =
     peak > 0
-      ? `Share of 5xx responses per bucket; highest ${percentText(peak)} at ${formatBucketTime(buckets[peakIndex], stepSeconds, true)} UTC+7`
+      ? `Share of 5xx responses per bucket; highest ${percentText(peak)} at ${formatBucketTime(buckets[peakIndex], stepSeconds, true)} ${DISPLAY_TIME_ZONE_LABEL}`
       : "Share of 5xx responses per bucket; no 5xx responses";
 
   return (

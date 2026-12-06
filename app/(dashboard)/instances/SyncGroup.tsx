@@ -30,6 +30,7 @@ import {
 } from "../settings/actions";
 import { ChoiceField, SettingRow, SettingRows, SettingsForm, SettingsGroupForms, ToggleField, type ActionResult } from "@/src/components/settings/settings-form";
 import type { InstanceSyncProps, ReplicaInstanceView, SyncKeyPinTarget, SyncKeyPinView } from "./types";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 type Mode = InstanceSyncProps["mode"];
 
@@ -37,7 +38,7 @@ type Mode = InstanceSyncProps["mode"];
 export const MODE_LABELS: Record<Mode, string> = { standalone: "Standalone", master: "Master", slave: "Replica" };
 
 function at(value: string | null): string {
-  return value ? `${formatDateTimeUtc(value)} UTC+7` : "never";
+  return value ? `${formatDateTimeUtc(value)} ${DISPLAY_TIME_ZONE_LABEL}` : "never";
 }
 
 export default function SyncGroup({
@@ -486,7 +487,7 @@ function SyncKeyPinStatus({
     );
   }
   const label = SYNC_KEY_PIN_SOURCE_LABELS[pin.source] ?? pin.source;
-  const pinnedAt = Number.isNaN(Date.parse(pin.pinnedAt)) ? null : `${formatDateTimeUtc(pin.pinnedAt)} UTC+7`;
+  const pinnedAt = Number.isNaN(Date.parse(pin.pinnedAt)) ? null : `${formatDateTimeUtc(pin.pinnedAt)} ${DISPLAY_TIME_ZONE_LABEL}`;
   return (
     <span className="block text-xs text-muted-foreground">
       Sync key <span className="num">{pin.keyId}</span>, pinned{pinnedAt ? ` ${pinnedAt}` : ""}

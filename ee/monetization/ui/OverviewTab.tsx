@@ -15,7 +15,7 @@ import PlansTab from "./PlansTab";
 import { StripeSummary } from "./StripeTab";
 import { money, monthName } from "./shared";
 import { usdAmount } from "./X402Tab";
-import { zoned } from "@/src/lib/display-time";
+import { DISPLAY_TIME_ZONE_LABEL, zoned } from "@/src/lib/display-time";
 
 type Measure = "requests" | "amount";
 
@@ -136,7 +136,7 @@ export default function OverviewTab({
           }
           footer={
             <span className="text-soft">
-              {formatDayUtc(buckets[0])} to {clock(now)} UTC+7 today
+              {formatDayUtc(buckets[0])} to {clock(now)} {DISPLAY_TIME_ZONE_LABEL} today
             </span>
           }
         >

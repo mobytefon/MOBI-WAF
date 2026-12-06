@@ -67,7 +67,7 @@ import {
   stateFromSavedView,
   type ViewState,
 } from "./view-state";
-import { vnDay } from "@/src/lib/display-time";
+import { DISPLAY_TIME_ZONE_LABEL, vnDay } from "@/src/lib/display-time";
 
 export type AnalyticsClientProps = {
   /** ClickHouse is configured (CLICKHOUSE_PASSWORD is set). */
@@ -113,7 +113,7 @@ function CompareSwitch({ checked, disabled, onChange, note }: { checked: boolean
 }
 
 function LiveStatus({ live, lastUpdated, loading }: { live: boolean; lastUpdated: number | null; loading: boolean }) {
-  const time = lastUpdated ? `${formatClockUtc(lastUpdated)} UTC+7` : null;
+  const time = lastUpdated ? `${formatClockUtc(lastUpdated)} ${DISPLAY_TIME_ZONE_LABEL}` : null;
   if (!time) return <StatusDot tone="off" label={loading ? "Loading" : "Not loaded"} />;
   if (live) return <StatusDot tone="ok" label={`Live · updated ${time}`} />;
   return <StatusDot tone="off" label={`Updated ${time}`} />;

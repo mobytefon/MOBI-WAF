@@ -45,6 +45,7 @@ import { ACCESS_LISTS_HREF } from "./AccessListsHeader";
 import { KIND_OPTIONS, fmtDateTime, fmtDay, fromLocalInput, toLocalInput } from "./rule-format";
 import { DeleteAccessListDialog } from "./AccessListDialogs";
 import { saveAccessListAction } from "./actions";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 function plural(n: number, one: string, many = `${one}s`): string {
   return `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
@@ -138,7 +139,7 @@ function RuleEditFields({ rule, onChange }: { rule: DraftRule; onChange: (rule: 
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${idBase}-expires`} className="text-[13px]">
-            Expires <span className="font-normal text-muted-foreground">(UTC+7, optional)</span>
+            Expires <span className="font-normal text-muted-foreground">({DISPLAY_TIME_ZONE_LABEL}, optional)</span>
           </Label>
           <Input
             id={`${idBase}-expires`}

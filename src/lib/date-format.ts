@@ -10,17 +10,18 @@
  * (login) — see issue #233 — and caused hydration text mismatches.
  *
  * These helpers pin both locale and timezone so server and client render
- * byte-identical output. Event/audit timestamps are shown in UTC by
- * formatDateTimeUtc; the preference-aware helpers below take the account's
+ * byte-identical output. Event/audit timestamps are shown in Vietnam time
+ * (UTC+7) by formatDateTimeUtc; the preference-aware helpers below take the account's
  * time zone and number format explicitly (src/lib/preferences-shared.ts), so
  * they stay deterministic too. Client components get them already bound to
  * the signed-in account from useFormat() (src/components/preferences).
  */
 import { DEFAULT_PREFERENCES, type NumberFormatPreference, type UserPreferences } from "./preferences-shared";
+import { DISPLAY_TIME_ZONE } from "./display-time";
 
 // MOBI-WAF: shown in Vietnam time (UTC+7) instead of UTC; callers label it "UTC+7".
 const dateTimeFormat = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Ho_Chi_Minh",
+  timeZone: DISPLAY_TIME_ZONE,
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
@@ -36,7 +37,7 @@ function toDate(value: DateInput): Date {
   return value instanceof Date ? value : new Date(value);
 }
 
-/** e.g. "03/09/2026, 14:05:09" (UTC, independent of server/browser locale). */
+/** e.g. "03/09/2026, 14:05:09" (Vietnam time, UTC+7, independent of server/browser locale). */
 export function formatDateTimeUtc(value: DateInput): string {
   return dateTimeFormat.format(toDate(value));
 }

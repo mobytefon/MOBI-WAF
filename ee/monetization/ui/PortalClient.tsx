@@ -15,6 +15,7 @@ import { useBranding } from "@/ee/white-label/ui/BrandingProvider";
 import { BrandFooter, BrandLogo } from "@/ee/white-label/ui/BrandParts";
 import type { ConsumerSummary } from "../portal";
 import { formatMicros } from "../money";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 /** What Stripe Checkout came back with: a top-up, a saved card or a paid open amount. */
 export type PortalResult =
@@ -225,7 +226,7 @@ function Summary({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Time (UTC+7)</TableHead>
+                <TableHead>Time ({DISPLAY_TIME_ZONE_LABEL})</TableHead>
                 <TableHead>What</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
                 <TableHead className="text-right">Balance</TableHead>

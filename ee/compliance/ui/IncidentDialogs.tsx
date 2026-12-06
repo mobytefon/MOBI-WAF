@@ -26,6 +26,7 @@ import {
 import { INCIDENT_LANGUAGE_LABELS, INCIDENT_LANGUAGES, type ChoiceValue, type IncidentLanguage, type IncidentView } from "../types";
 import type { DraftSources } from "./IncidentRegister";
 import { callApi, Field, fromLocalInput, toLocalInput } from "./shared";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 const NO_ALERT = "none";
 const ANSWERS: { value: ChoiceValue; label: string }[] = [
@@ -120,7 +121,7 @@ export function RecordIncidentDialog({
         <Field label="Title" htmlFor="incident-title" hint={alertId === NO_ALERT ? undefined : "Leave empty to use the alert's title."}>
           <Input id="incident-title" value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />
         </Field>
-        <Field label="Became aware of it at (UTC+7)" htmlFor="incident-detected" hint="The notification deadlines of a significant incident run from this time.">
+        <Field label={`Became aware of it at (${DISPLAY_TIME_ZONE_LABEL})`} htmlFor="incident-detected" hint="The notification deadlines of a significant incident run from this time.">
           <Input id="incident-detected" type="datetime-local" value={detectedAt} onChange={(event) => setDetectedAt(event.target.value)} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -261,7 +262,7 @@ export function AssessDialog({ incident, onClose, onSaved }: { incident: Inciden
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Started at (UTC+7)" htmlFor="assess-started">
+          <Field label={`Started at (${DISPLAY_TIME_ZONE_LABEL})`} htmlFor="assess-started">
             <Input id="assess-started" type="datetime-local" value={startedAt} onChange={(event) => setStartedAt(event.target.value)} />
           </Field>
           <Field label="Ended at" htmlFor="assess-ended" hint="Leave empty while it is still going on.">
@@ -304,7 +305,7 @@ export function TimelineEntryDialog({ incident, onClose, onSaved }: { incident: 
   return (
     <AppDialog open onClose={onClose} title="Add a timeline entry" maxWidth="md" submitLabel="Add" onSubmit={save} isSubmitting={pending}>
       <div className="flex flex-col gap-4">
-        <Field label="When (UTC+7)" htmlFor="timeline-at">
+        <Field label={`When (${DISPLAY_TIME_ZONE_LABEL})`} htmlFor="timeline-at">
           <Input id="timeline-at" type="datetime-local" value={at} onChange={(event) => setAt(event.target.value)} />
         </Field>
         <Field label="What happened" htmlFor="timeline-text" hint="One line, e.g. who was told or what was changed.">

@@ -6,6 +6,7 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { formatDateTimeUtc } from "@/src/lib/date-format";
 import { CardNote, SettingRow, SettingRows } from "@/src/components/settings/settings-form";
 import type { PullAgentStatus } from "@/ee/fleet/pull-agent";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 /** What the Instance sync page knows of this replica's sync. */
 export type PullAgentReplica = {
@@ -16,7 +17,7 @@ export type PullAgentReplica = {
 };
 
 function at(value: string | null): string {
-  return value ? `${formatDateTimeUtc(value)} UTC+7` : "never";
+  return value ? `${formatDateTimeUtc(value)} ${DISPLAY_TIME_ZONE_LABEL}` : "never";
 }
 
 /** A pull replica's own view: where it polls, and how its last polls went. */

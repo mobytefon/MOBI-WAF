@@ -27,12 +27,12 @@ export function fmtDateTime(iso: string): string {
   return `${formatVn(iso, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} ${DISPLAY_TIME_ZONE_LABEL}`;
 }
 
-/** ISO 8601 to the value of a datetime-local input, in Vietnam time. */
+/** MOBI-WAF: ISO 8601 to the value of a datetime-local input, in Vietnam time (UTC+7). */
 export function toLocalInput(iso: string): string {
   return isoToZonedInput(iso);
 }
 
-/** A datetime-local value, read as Vietnam time, to ISO 8601 ("" when empty or invalid). */
+/** MOBI-WAF: a datetime-local value, read as Vietnam time (UTC+7), to ISO 8601 ("" when empty or invalid). */
 export function fromLocalInput(value: string): string {
   return zonedInputToIso(value) ?? "";
 }

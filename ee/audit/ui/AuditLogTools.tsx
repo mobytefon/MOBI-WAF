@@ -14,13 +14,14 @@ import type { AuditChainStatus } from "@/ee/audit/chain-status";
 import type { AuditVerification } from "@/ee/audit/types";
 import { verifyAuditLogAction } from "./actions";
 import { shortHash } from "@/src/lib/audit-log-view";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 export const selectClass =
   "h-9 w-full rounded-lg border border-line bg-panel px-3 text-[13px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function exportUrl(format: string, from: string, to: string): string {
   const params = new URLSearchParams({ format });
-  // The dates are Vietnam (UTC+7) days: send them as instants with that offset.
+  // MOBI-WAF: the dates are Vietnam (UTC+7) days: send them as instants with that offset.
   if (from) params.set("from", `${from}T00:00:00+07:00`);
   if (to) params.set("to", `${to}T23:59:59.999+07:00`);
   return `/api/v1/audit-log/export?${params.toString()}`;
@@ -59,11 +60,11 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor="export-from">From (UTC+7)</Label>
+            <Label htmlFor="export-from">From ({DISPLAY_TIME_ZONE_LABEL})</Label>
             <Input id="export-from" type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="export-to">To (UTC+7)</Label>
+            <Label htmlFor="export-to">To ({DISPLAY_TIME_ZONE_LABEL})</Label>
             <Input id="export-to" type="date" value={to} onChange={(event) => setTo(event.target.value)} />
           </div>
         </div>

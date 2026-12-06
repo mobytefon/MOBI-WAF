@@ -15,6 +15,7 @@ import { documentationUrl } from "@/src/lib/brand";
 import { formatDateTimeUtc } from "@/src/lib/date-format";
 import type { ClusterView, NodeReport, NodeRole, RestoreRecord } from "../cluster/types";
 import PostgresReplicasSection from "./PostgresReplicasSection";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 const DOCS_HREF = documentationUrl("ee/docs/high-availability.md");
 
@@ -43,7 +44,7 @@ function duration(seconds: number): string {
 }
 
 function utc(value: string | null): string {
-  return value ? `${formatDateTimeUtc(value)} UTC+7` : "Never";
+  return value ? `${formatDateTimeUtc(value)} ${DISPLAY_TIME_ZONE_LABEL}` : "Never";
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {

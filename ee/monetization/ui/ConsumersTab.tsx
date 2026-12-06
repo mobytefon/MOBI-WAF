@@ -29,6 +29,7 @@ import { DEFAULT_PAGE_SIZE, paginate } from "@/src/lib/pagination";
 import type { ConsumerDetailView, ConsumerKeyView, ConsumerView, MonetizationConsumerUsage, PaymentView, PlanView, PostpaidView } from "../types";
 import ConsumerFormDialog from "./ConsumerFormDialog";
 import { callApi, Field, fromInput, money, shortTime } from "./shared";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 function CopyField({ value, label }: { value: string; label: string }) {
   return (
@@ -561,8 +562,8 @@ export default function ConsumersTab({
                 <TableRow>
                   <TableHead>Prefix</TableHead>
                   <TableHead>Name</TableHead>
-                  <TableHead>Created (UTC+7)</TableHead>
-                  <TableHead>Last used (UTC+7)</TableHead>
+                  <TableHead>Created ({DISPLAY_TIME_ZONE_LABEL})</TableHead>
+                  <TableHead>Last used ({DISPLAY_TIME_ZONE_LABEL})</TableHead>
                   <TableHead className="text-right">Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -689,7 +690,7 @@ export default function ConsumersTab({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Time (UTC+7)</TableHead>
+                  <TableHead>Time ({DISPLAY_TIME_ZONE_LABEL})</TableHead>
                   <TableHead>Kind</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Amount</TableHead>

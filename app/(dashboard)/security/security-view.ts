@@ -123,7 +123,7 @@ export function eventExplanation(event: SecurityEventLike & { ip: string }): str
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** "3 Oct 11:35:58" in UTC. */
+/** "3 Oct 11:35:58" in Vietnam time (UTC+7). */
 export function eventTime(ts: number): string {
   const d = zoned(ts * 1000);
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())}`;

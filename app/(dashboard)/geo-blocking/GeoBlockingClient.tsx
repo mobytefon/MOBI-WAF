@@ -11,6 +11,7 @@ import { formatDateTimeUtc } from "@/src/lib/date-format";
 import { SettingRow, SettingRows, SettingsForm, SettingsGroupForms } from "@/src/components/settings/settings-form";
 import { updateGeoBlockSettingsAction } from "../settings/actions";
 import { useUnsavedWarning } from "../settings/use-unsaved-warning";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 export type GeoBlockingProps = {
   geoblock: GeoBlockSettings | null;
@@ -55,7 +56,7 @@ export default function GeoBlockingClient({ geoblock, geoip, canSave, canOpenSec
             <SettingRow
               key={database.path}
               label={database.name}
-              note={database.updatedAt ? `Updated ${formatDateTimeUtc(database.updatedAt)} UTC+7` : undefined}
+              note={database.updatedAt ? `Updated ${formatDateTimeUtc(database.updatedAt)} ${DISPLAY_TIME_ZONE_LABEL}` : undefined}
             >
               <span className="flex min-h-9 items-center">
                 <StatusDot

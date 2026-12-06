@@ -28,6 +28,7 @@ import {
 } from "../types";
 import IncidentFactsView from "./IncidentFactsView";
 import { callApi, DeadlineBadge, Field, fromLocalInput, relativeDeadline, toLocalInput } from "./shared";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 type StageForm = { fields: Record<string, string>; submittedAt: string; reference: string };
 type Form = {
@@ -219,7 +220,7 @@ export default function IncidentEditor({
         <CardHeader>
           <CardTitle className="text-base">Incident</CardTitle>
           <CardDescription>
-            Created {formatDateTimeUtc(incident.createdAt)} UTC+7 by {incident.createdBy.name ?? `user ${incident.createdBy.userId ?? "?"}`}
+            Created {formatDateTimeUtc(incident.createdAt)} {DISPLAY_TIME_ZONE_LABEL} by {incident.createdBy.name ?? `user ${incident.createdBy.userId ?? "?"}`}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
@@ -290,7 +291,7 @@ export default function IncidentEditor({
           <div className="space-y-1.5">
             <CardTitle className="text-base">Facts</CardTitle>
             <CardDescription>
-              Aggregated figures (no log lines or client addresses){incident.factsCollectedAt ? `, collected ${formatDateTimeUtc(incident.factsCollectedAt)} UTC+7` : ""}.
+              Aggregated figures (no log lines or client addresses){incident.factsCollectedAt ? `, collected ${formatDateTimeUtc(incident.factsCollectedAt)} ${DISPLAY_TIME_ZONE_LABEL}` : ""}.
             </CardDescription>
           </div>
           {editable && (
@@ -315,7 +316,7 @@ export default function IncidentEditor({
                     {view.ai && <Badge variant="info">AI-generated first draft{view.editedAt ? ", edited" : ""}</Badge>}
                   </CardTitle>
                   <CardDescription>
-                    {definition.legalBasis}. Due {formatDateTimeUtc(view.deadline)} UTC+7
+                    {definition.legalBasis}. Due {formatDateTimeUtc(view.deadline)} {DISPLAY_TIME_ZONE_LABEL}
                     {view.status !== "submitted" ? ` (${relativeDeadline(view.deadline, now)})` : ""}: {definition.deadlineRule.toLowerCase()}.
                   </CardDescription>
                 </div>
@@ -338,7 +339,7 @@ export default function IncidentEditor({
               </div>
               {view.ai && (
                 <p className="text-xs text-muted-foreground">
-                  Written by {view.ai.provider} ({view.ai.model}) on {formatDateTimeUtc(view.ai.generatedAt)} UTC+7 from aggregated facts. Check every
+                  Written by {view.ai.provider} ({view.ai.model}) on {formatDateTimeUtc(view.ai.generatedAt)} {DISPLAY_TIME_ZONE_LABEL} from aggregated facts. Check every
                   statement and fill the bracketed placeholders before you submit it.
                 </p>
               )}

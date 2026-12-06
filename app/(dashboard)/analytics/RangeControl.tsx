@@ -11,6 +11,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import type { RangePreset } from "@/src/lib/analytics";
 import { formatDateTimeShortUtc, fromDateTimeInput, toDateTimeInput } from "./present";
 import { MAX_RANGE_SECONDS, RANGE_PRESETS, type RangeKey } from "./view-state";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 /** Why a custom range is not valid, or null. */
 export function customRangeError(from: number | null, to: number | null, now: number): string | null {
@@ -23,7 +24,7 @@ export function customRangeError(from: number | null, to: number | null, now: nu
 
 /**
  * The time range: the presets, and "Custom" with a popover to pick a start
- * and end in UTC.
+ * and end in Vietnam time (UTC+7).
  */
 export function RangeControl({
   range,
@@ -94,7 +95,7 @@ export function RangeControl({
           </PopoverTrigger>
           <PopoverContent align="end" className="w-[300px] p-4">
             <form onSubmit={submit} className="flex flex-col gap-3" aria-label="Custom time range">
-              <p className="m-0 text-[13px] font-semibold">Custom range (UTC+7)</p>
+              <p className="m-0 text-[13px] font-semibold">Custom range ({DISPLAY_TIME_ZONE_LABEL})</p>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="analytics-range-from">From</Label>
                 <Input

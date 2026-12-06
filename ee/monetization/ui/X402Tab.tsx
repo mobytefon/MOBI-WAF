@@ -20,6 +20,7 @@ import { decimalToMicros } from "../money";
 import type { X402SettingsView } from "../x402/settings";
 import type { X402PaymentPage, X402PaymentView } from "../x402/payments";
 import { callApi, Field } from "./shared";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 const STATUS: Record<X402PaymentView["status"], { label: string; variant: "success" | "warning" | "destructive" | "muted" }> = {
   verifying: { label: "verifying", variant: "muted" },
@@ -51,7 +52,7 @@ export function X402PaymentsTable({ page }: { page: X402PaymentPage }) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Time (UTC+7)</TableHead>
+            <TableHead>Time ({DISPLAY_TIME_ZONE_LABEL})</TableHead>
             <TableHead>Host</TableHead>
             <TableHead>Payer</TableHead>
             <TableHead className="text-right">Amount</TableHead>

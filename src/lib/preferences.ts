@@ -36,7 +36,7 @@ import { DISPLAY_TIME_ZONE } from "./display-time";
 
 export type { UserPreferences } from "./preferences-shared";
 
-/** The account's preferences; the defaults (system theme, UTC, en-US) when it has none. */
+/** The account's preferences; the defaults (system theme, Vietnam time, en-US) when it has none. */
 export async function getUserPreferences(userId: number): Promise<UserPreferences> {
   const row = await first(appDb.select().from(userPreferences).where(eq(userPreferences.userId, userId)).limit(1));
   // MOBI-WAF: accounts without saved preferences see Vietnam time (UTC+7).

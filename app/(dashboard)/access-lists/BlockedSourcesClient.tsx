@@ -31,6 +31,7 @@ import { parseDraftValues } from "./access-list-draft";
 import { matchesBlockedSearch } from "./access-list-view";
 import { KIND_OPTIONS, fmtDateTime, fmtDay, fromLocalInput, toLocalInput } from "./rule-format";
 import { blockSourceAction, saveBlockedSourcesAction, unblockSourceAction } from "./actions";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 type Props = {
   list: AccessList | BlockedSourcesPlaceholder;
@@ -266,7 +267,7 @@ function EditEntryDialog({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="blocked-expires">
-              Expires <span className="font-normal text-muted-foreground">(UTC+7, optional)</span>
+              Expires <span className="font-normal text-muted-foreground">({DISPLAY_TIME_ZONE_LABEL}, optional)</span>
             </Label>
             <Input
               id="blocked-expires"

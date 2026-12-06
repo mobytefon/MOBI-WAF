@@ -13,6 +13,7 @@ import { StatusDot, type StatusTone } from "@/components/ui/StatusDot";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTimeUtc } from "@/src/lib/date-format";
 import type { PostgresReplicasView, ReplicaReport } from "../cluster/types";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 export const REPLICA_ROLE_LABELS: Record<PostgresReplicasView["role"], string> = {
   leader: "Leader",
@@ -24,7 +25,7 @@ export const REPLICA_ROLE_LABELS: Record<PostgresReplicasView["role"], string> =
 const ROLE_TONES: Record<PostgresReplicasView["role"], StatusTone> = { leader: "ok", follower: "info", refused: "bad", joining: "warn" };
 
 function utc(value: string | null): string {
-  return value ? `${formatDateTimeUtc(value)} UTC+7` : "Never";
+  return value ? `${formatDateTimeUtc(value)} ${DISPLAY_TIME_ZONE_LABEL}` : "Never";
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -117,7 +118,7 @@ export default function PostgresReplicasSection({ view }: { view: PostgresReplic
           size="sm"
           label="Last heartbeat"
           value={<span className="text-[16px]">{self ? formatDateTimeUtc(self.lastHeartbeatAt) : "None"}</span>}
-          note="This replica, UTC+7"
+          note={`This replica, ${DISPLAY_TIME_ZONE_LABEL}`}
         />
       </div>
 

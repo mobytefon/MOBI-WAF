@@ -236,6 +236,7 @@ function TokensCard({ tokens, canWrite }: { tokens: ScimTokenView[]; canWrite: b
       try {
         const result = await callApi<ScimTokenView & { token: string }>("/api/v1/scim/tokens", "POST", {
           name,
+          // MOBI-WAF: the chosen day ends at 23:59:59 Vietnam time (UTC+7).
           expiresAt: expiresAt ? new Date(`${expiresAt}T23:59:59+07:00`).toISOString() : null,
         });
         setOpen(false);

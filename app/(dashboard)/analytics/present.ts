@@ -6,7 +6,7 @@
 import type { Dimension, Grouping, Metric, TopDimension } from "@/src/lib/analytics";
 import { formatBytes, formatCompact, formatDayUtc, type GoodDirection } from "@/components/ui/chart-format";
 import { OUTCOMES, type RangeKey } from "./view-state";
-import { fromZonedInputValue, toZonedInputValue, zoned } from "@/src/lib/display-time";
+import { DISPLAY_TIME_ZONE_LABEL, fromZonedInputValue, toZonedInputValue, zoned } from "@/src/lib/display-time";
 
 // ── Outcomes and status classes ──────────────────────────────────────────
 
@@ -122,13 +122,13 @@ export function rangeNoun(range: RangeKey): string {
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** "3 Oct 14:30" in UTC. */
+/** "3 Oct 14:30" in Vietnam time (UTC+7). */
 export function formatDateTimeShortUtc(seconds: number): string {
   const d = zoned(seconds * 1000);
   return `${formatDayUtc(seconds * 1000)} ${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
 }
 
-/** "14:30" in UTC. */
+/** "14:30" in Vietnam time (UTC+7). */
 export function formatClockUtc(ms: number): string {
   const d = zoned(ms);
   return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
@@ -141,12 +141,12 @@ export function formatLogTime(seconds: number, withDay: boolean): string {
   return withDay ? `${formatDayUtc(seconds * 1000)} ${time}` : time;
 }
 
-/** A Unix time as the value of an <input type="datetime-local"> holding UTC. */
+/** MOBI-WAF: a Unix time as the value of an <input type="datetime-local"> holding Vietnam time (UTC+7). */
 export function toDateTimeInput(seconds: number): string {
   return toZonedInputValue(seconds);
 }
 
-/** The Unix time of an <input type="datetime-local"> value read as UTC, or null. */
+/** MOBI-WAF: the Unix time of an <input type="datetime-local"> value read as Vietnam time (UTC+7), or null. */
 export function fromDateTimeInput(value: string): number | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
   return fromZonedInputValue(value);
@@ -256,7 +256,7 @@ export function csvCell(value: string | number | null): string {
 }
 
 /**
- * The chart's data as CSV: one row per bucket with its start time (UTC+7, ISO 8601 with offset),
+ * MOBI-WAF: the chart's data as CSV: one row per bucket with its start time (UTC+7, ISO 8601 with offset),
  * each series, the total and, when there is one, the previous period's total.
  */
 export function chartCsv(input: {
@@ -264,7 +264,7 @@ export function chartCsv(input: {
   series: readonly { label: string; values: readonly number[] }[];
   previous?: readonly (number | null)[] | null;
 }): string {
-  const header = ["Time (UTC+7)", ...input.series.map((s) => s.label), "Total"];
+  const header = [`Time (${DISPLAY_TIME_ZONE_LABEL})`, ...input.series.map((s) => s.label), "Total"];
   if (input.previous) header.push("Previous period");
   const lines = [header.map(csvCell).join(",")];
   input.buckets.forEach((ms, i) => {

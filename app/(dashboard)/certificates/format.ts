@@ -1,7 +1,8 @@
 /**
  * Labels of the certificates page: dates, time left, renewal states, how a
- * certificate is obtained and who uses it. Pure functions in UTC, so the
- * server render and the browser agree.
+ * certificate is obtained and who uses it. Pure functions in Vietnam time
+ * (UTC+7, src/lib/display-time.ts), so the server render and the browser
+ * agree.
  */
 import type { StatusTone } from "@/components/ui/StatusDot";
 import type { ExpiryTone } from "@/components/ui/ExpiryTimeline";
@@ -10,7 +11,7 @@ import type {
   CertificateOverviewRow,
   CertificateUser,
 } from "@/src/lib/certificate-renewal";
-import { zoned } from "@/src/lib/display-time";
+import { DISPLAY_TIME_ZONE_LABEL, zoned } from "@/src/lib/display-time";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAY_MS = 86_400_000;
@@ -54,7 +55,7 @@ export function formatCheckedAt(value: string | number): string {
   const d = zoned(value);
   if (Number.isNaN(d.getTime())) return "–";
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC+7`;
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} ${DISPLAY_TIME_ZONE_LABEL}`;
 }
 
 export type RenewalView = {

@@ -32,6 +32,7 @@ import {
   withFilter,
   type SecuritySourceKey,
 } from "./security-view";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 const plural = (count: number, word: string, many = `${word}s`) => `${formatCount(count)} ${count === 1 ? word : many}`;
 
@@ -230,7 +231,7 @@ function PeakNote({ data }: { data: SecurityPageData }) {
   return (
     <div className="flex flex-col gap-1 rounded-[10px] border border-line2 bg-panel2 px-3 py-2.5 text-xs">
       <span className="text-[13px] font-semibold">
-        Peak: {formatBucketTime(peak.ts * 1000, range.step, true)} UTC+7 · {plural(peak.value, "request")} stopped
+        Peak: {formatBucketTime(peak.ts * 1000, range.step, true)} {DISPLAY_TIME_ZONE_LABEL} · {plural(peak.value, "request")} stopped
       </span>
       <span className="text-muted-foreground">{sentences.join(" ")}</span>
       <Link
@@ -445,7 +446,7 @@ function TopSources({ data, blocked, onBlock }: { data: SecurityPageData; blocke
                     <td className="num whitespace-nowrap px-2.5 py-2.5 text-muted-foreground" title={source.rules.join(", ") || undefined}>
                       {source.rules.length > 0 ? source.rules.slice(0, 2).join(", ") + (source.rules.length > 2 ? ` +${source.rules.length - 2}` : "") : "–"}
                     </td>
-                    <td className="whitespace-nowrap px-2.5 py-2.5 text-muted-foreground" title={`${eventTime(source.lastSeen)} UTC+7`}>
+                    <td className="whitespace-nowrap px-2.5 py-2.5 text-muted-foreground" title={`${eventTime(source.lastSeen)} ${DISPLAY_TIME_ZONE_LABEL}`}>
                       {relativeTime(source.lastSeen, now)}
                     </td>
                     <td className="num px-2.5 py-2.5 text-right">{formatCount(events)}</td>

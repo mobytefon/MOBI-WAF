@@ -5,7 +5,7 @@ import { zoned } from "@/src/lib/display-time";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const fmt = (value: number) => value.toLocaleString("en-US");
 
-/** The seven Vietnam (UTC+7) days ending today, labelled "27 Sep" at the start and at a new month, else by day. */
+/** MOBI-WAF: the seven Vietnam (UTC+7) days ending today (as queryWafDailyCounts groups them), labelled "27 Sep" at the start and at a new month, else by day. */
 function lastSevenDays(to: number, daily: { day: string; count: number }[]): { label: string; count: number; key: string }[] {
   const counts = new Map(daily.map((row) => [row.day, row.count]));
   const days: { label: string; count: number; key: string }[] = [];

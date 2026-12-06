@@ -72,12 +72,12 @@ export function DeadlineBadge({ status }: { status: DeadlineStatus }) {
   return <Badge variant="warning">Open</Badge>;
 }
 
-/** "YYYY-MM-DDTHH:MM" in Vietnam time (UTC+7), for datetime-local inputs. */
+/** MOBI-WAF: "YYYY-MM-DDTHH:MM" in Vietnam time (UTC+7), for datetime-local inputs. */
 export function toLocalInput(iso: string | null): string {
   return isoToZonedInput(iso);
 }
 
-/** A datetime-local value (Vietnam time) as ISO 8601 UTC, or null when empty or invalid. */
+/** MOBI-WAF: a datetime-local value read as Vietnam time (UTC+7), as ISO 8601 UTC; null when empty or invalid. */
 export function fromLocalInput(value: string): string | null {
   return zonedInputToIso(value);
 }

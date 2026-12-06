@@ -54,6 +54,7 @@ import {
   sameStorage,
   storageLabel,
 } from "./fleet-view";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 /** One page of a list the server pages (rollouts, revisions). */
 export type ServerPage<T> = { items: T[]; total: number; page: number };
@@ -943,7 +944,7 @@ export default function FleetClient({
                 <th scope="col" className={TH}>How it syncs</th>
                 <th scope="col" className={TH}>Version</th>
                 <th scope="col" className={TH}>Configuration</th>
-                <th scope="col" className={TH}>Last sync (UTC+7)</th>
+                <th scope="col" className={TH}>Last sync ({DISPLAY_TIME_ZONE_LABEL})</th>
                 <th scope="col" className={TH}>Health</th>
                 <th scope="col" className={TH}>Drift</th>
                 <th scope="col" className={TH}>Certificate storage</th>
@@ -1042,7 +1043,7 @@ export default function FleetClient({
                     <th scope="col" className={TH}>Rollout</th>
                     <th scope="col" className={TH}>Revision</th>
                     <th scope="col" className={TH}>Outcome</th>
-                    <th scope="col" className={TH}>Started (UTC+7)</th>
+                    <th scope="col" className={TH}>Started ({DISPLAY_TIME_ZONE_LABEL})</th>
                     <th scope="col" className={TH}>
                       <span className="sr-only">Actions</span>
                     </th>
@@ -1151,7 +1152,7 @@ export default function FleetClient({
               <thead>
                 <tr>
                   <th scope="col" className={TH}>Revision</th>
-                  <th scope="col" className={TH}>Captured (UTC+7)</th>
+                  <th scope="col" className={TH}>Captured ({DISPLAY_TIME_ZONE_LABEL})</th>
                   <th scope="col" className={TH}>Summary</th>
                   <th scope="col" className={TH}>Fingerprint</th>
                   <th scope="col" className={TH}>

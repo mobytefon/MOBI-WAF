@@ -10,6 +10,7 @@ import { useId, useState, type CSSProperties, type KeyboardEvent, type MouseEven
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { chartScale, formatBucketTime, formatCompact, formatPercent, formatSignedChange, inferStepSeconds } from "./chart-format";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 export type ChartSeries = {
   /** Stable id, used by `hidden`. */
@@ -60,7 +61,7 @@ export type StackedChartProps = {
   legend?: boolean;
   /** Formats values on the axis, tooltip, legend and table. Default formatCompact. */
   formatValue?: (value: number) => string;
-  /** Formats a bucket for the axis (long = false) and for the tooltip and table (long = true). Default: UTC times. */
+  /** Formats a bucket for the axis (long = false) and for the tooltip and table (long = true). Default: times in Vietnam time (UTC+7). */
   formatBucket?: (ms: number, long: boolean) => string;
   /** First column header of the accessible table. Default "Time (UTC+7)". */
   bucketHeader?: string;
@@ -216,7 +217,7 @@ export function StackedChartBase({
   legend = true,
   formatValue = formatCompact,
   formatBucket,
-  bucketHeader = "Time (UTC+7)",
+  bucketHeader = `Time (${DISPLAY_TIME_ZONE_LABEL})`,
   height,
   xTicks = 7,
   emptyText = DEFAULT_EMPTY,
@@ -227,7 +228,7 @@ export function StackedChartBase({
   const [active, setActive] = useState<number | null>(null);
   const hidden = new Set(hiddenProp ?? hiddenState);
   const step = stepSeconds ?? inferStepSeconds(buckets);
-  const label = formatBucket ?? ((ms: number, long: boolean) => formatBucketTime(ms, step, long) + (long ? " UTC+7" : ""));
+  const label = formatBucket ?? ((ms: number, long: boolean) => formatBucketTime(ms, step, long) + (long ? ` ${DISPLAY_TIME_ZONE_LABEL}` : ""));
   const n = buckets.length;
   const plotHeight = height ?? (variant === "bar" ? 264 : 200);
 

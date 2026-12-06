@@ -115,14 +115,14 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** "3 Oct" in UTC. */
+/** "3 Oct" in Vietnam time (UTC+7). */
 export function formatDayUtc(ms: number): string {
   const d = zoned(ms);
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
 /**
- * A bucket's start time in UTC for an axis or tooltip, by bucket width:
+ * A bucket's start time in Vietnam time (UTC+7) for an axis or tooltip, by bucket width:
  * days ("3 Oct"), multi-hour buckets ("Sat 06:00"), otherwise "14:30"
  * ("3 Oct, 14:30" when `long`).
  */

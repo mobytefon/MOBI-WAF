@@ -1,8 +1,9 @@
 /**
  * Time ranges of the analytics queries: a preset (1h, 24h, 7d, 30d) ending
  * now, or a custom from/to. Each range is cut into buckets of a fixed step
- * aligned to the step (UTC), the last one holding "now"; the previous period
- * is the same number of buckets right before it.
+ * aligned to the step (presets in Vietnam time, see ALIGN), the last one
+ * holding "now"; the previous period is the same number of buckets right
+ * before it.
  */
 import { ApiValidationError } from '../api-errors';
 import { getRetentionDays } from '../clickhouse/client';

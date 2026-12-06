@@ -2,6 +2,8 @@
  * MOBI-WAF: times shown in Vietnam time (UTC+7), analytics buckets aligned
  * to it, and the Botnet subpages kept out of the sidebar.
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { formatVn, fromZonedInputValue, isoToZonedInput, toZonedInputValue, vnDay, vnStamp, zoned, zonedInputToIso } from '@/src/lib/display-time';
 import { fmtDateTime, fmtDay, fromLocalInput, toLocalInput } from '@/app/(dashboard)/access-lists/rule-format';
@@ -81,5 +83,31 @@ describe('Botnet in the sidebar', () => {
     const shown = security.pages.filter((p) => !p.hideInSidebar).map((p) => p.href);
     expect(shown.filter((href) => href.startsWith('/botnet'))).toEqual(['/botnet']);
     expect(NAV_PAGES.map((p) => p.href)).toEqual(expect.arrayContaining(['/botnet/alerts', '/botnet/decisions', '/botnet/whitelists', '/botnet/settings']));
+  });
+});
+
+/** Source files of the dashboard, the API and ee/, without tests. */
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === 'node_modules' ? [] : sourceFiles(path);
+    return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+
+describe('display time conventions (src/lib/display-time.ts)', () => {
+  const ROOT = join(__dirname, '../..');
+  const HELPER = join(ROOT, 'src/lib/display-time.ts');
+  const COMMENT = /^\s*(\*|\/\*|\/\/)/;
+
+  it('names and labels the zone only through DISPLAY_TIME_ZONE and DISPLAY_TIME_ZONE_LABEL', () => {
+    const literals: string[] = [];
+    for (const file of ['app', 'ee', 'src'].flatMap((dir) => sourceFiles(join(ROOT, dir)))) {
+      if (file === HELPER) continue;
+      readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, i) => {
+        if (!COMMENT.test(line) && /UTC\+7|Asia\/Ho_Chi_Minh/.test(line)) literals.push(`${file.slice(ROOT.length + 1)}:${i + 1}`);
+      });
+    }
+    expect(literals).toEqual([]);
   });
 });

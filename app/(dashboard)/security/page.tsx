@@ -35,6 +35,7 @@ import { listOpenSuggestions } from "@/ee/ai/waf-tuning";
 import SecurityClient from "./SecurityClient";
 import type { SecurityPageData, SecurityRange } from "./security-types";
 import { SECURITY_SOURCES, isSecuritySource, readFilters, ruleCategory, type SecurityQuery, type SecuritySourceKey } from "./security-view";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 export const metadata = { title: "Security events" };
 
@@ -57,7 +58,7 @@ const PRESET_LABELS: Record<string, { label: string; previous: string }> = {
 
 function rangeView(range: ResolvedRange): SecurityRange {
   const preset = PRESET_LABELS[range.preset];
-  const custom = `${formatBucketTime(range.start * 1000, range.step, true)} to ${formatBucketTime(range.end * 1000, range.step, true)} UTC+7`;
+  const custom = `${formatBucketTime(range.start * 1000, range.step, true)} to ${formatBucketTime(range.end * 1000, range.step, true)} ${DISPLAY_TIME_ZONE_LABEL}`;
   return {
     preset: range.preset,
     start: range.start,

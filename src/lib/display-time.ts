@@ -1,8 +1,22 @@
 /**
  * MOBI-WAF shows times in Vietnam time (Asia/Ho_Chi_Minh, UTC+7, no daylight
- * saving), not UTC. Pages that format with getUTC*() call `zoned()` first:
- * the returned Date's UTC fields read Vietnam wall-clock time. Pure; safe on
- * the server and the client, so server and browser render the same text.
+ * saving), not UTC. Pure; safe on the server and the client, so server and
+ * browser render the same text whatever their own time zone.
+ *
+ * Conventions for every page:
+ * - Text built from date parts (getUTC*(), a MONTHS table) calls `zoned()`
+ *   first: the returned Date's UTC fields read Vietnam wall-clock time.
+ * - Text formatted by Intl uses `formatVn()` (or `vnDay()` / `vnStamp()`)
+ *   rather than its own toLocaleString() or Intl.DateTimeFormat. Formatters
+ *   that follow the account's time zone preference (useFormat(), whose
+ *   default is Vietnam time) stay as upstream wrote them.
+ * - The zone is named with DISPLAY_TIME_ZONE and labelled with
+ *   DISPLAY_TIME_ZONE_LABEL; neither is written out anywhere else.
+ * - datetime-local inputs are read and written in Vietnam time through
+ *   toZonedInputValue / fromZonedInputValue (Unix seconds) or
+ *   isoToZonedInput / zonedInputToIso (ISO 8601).
+ * - In upstream files, a change of behaviour (not of wording or display
+ *   format) carries a `MOBI-WAF:` comment, to stand out when merging.
  */
 
 export const DISPLAY_TIME_ZONE = "Asia/Ho_Chi_Minh";

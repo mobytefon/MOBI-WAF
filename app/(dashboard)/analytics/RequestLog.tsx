@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { UA_NONE } from "@/src/lib/analytics/user-agent";
 import { DEFAULT_QUERY, securityHref } from "../security/security-view";
 import { OUTCOME_COLOR, OUTCOME_LOG_LABEL, collapseRequestRuns, formatLogTime } from "./present";
+import { DISPLAY_TIME_ZONE_LABEL } from "@/src/lib/display-time";
 
 /** Security events around a blocked request, for its source and rule. */
 function wafEventsHref(row: RequestLogEntry): string {
@@ -101,7 +102,7 @@ export function RequestLog({
             <thead>
               <tr className="text-left text-xs text-soft">
                 <th scope="col" className="whitespace-nowrap border-y border-line px-[18px] py-2 font-medium">
-                  Time (UTC+7)
+                  Time ({DISPLAY_TIME_ZONE_LABEL})
                 </th>
                 <th scope="col" className="border-y border-line px-2.5 py-2 font-medium">
                   Outcome

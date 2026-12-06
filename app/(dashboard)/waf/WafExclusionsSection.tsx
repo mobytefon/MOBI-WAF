@@ -11,7 +11,7 @@ import { paginate } from "@/src/lib/pagination";
 import { deleteWafExclusionAction } from "./actions";
 import { WafExclusionDialog } from "./WafExclusionDialog";
 import type { WafExclusionRow, WafHostRow } from "./waf-settings-shared";
-import { zoned } from "@/src/lib/display-time";
+import { DISPLAY_TIME_ZONE_LABEL, zoned } from "@/src/lib/display-time";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -21,7 +21,7 @@ function shortDate(iso: string): string {
   if (Number.isNaN(date.getTime())) return "";
   const day = `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
   if (date.getUTCFullYear() !== zoned(Date.now()).getUTCFullYear()) return `${day} ${date.getUTCFullYear()}`;
-  return `${day}, ${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")} UTC+7`;
+  return `${day}, ${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")} ${DISPLAY_TIME_ZONE_LABEL}`;
 }
 
 /** The host an exclusion is limited to, by its first domain; null for a global one. */
