@@ -25,7 +25,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { getEffectiveSetting, getSetting } from "./settings";
-import { setPreparedWafRules, wafHostRulesDir, type PreparedWafRules } from "./waf-host-rules";
+import { CORAZA_CONF_PATHS, setPreparedWafRules, wafHostRulesDir, type PreparedWafRules } from "./waf-host-rules";
 
 /** Synced to slaves (instance-sync.ts LIVE_SYNC_SETTINGS). */
 export const WAF_RULES_SETTING_KEY = "waf_rules";
@@ -204,7 +204,7 @@ function paths(dir: string) {
     crsRules: `${crs}/rules`,
     crsPlugins: `${crs}/plugins`,
     crsSetup: `${crs}/crs-setup.conf.example`,
-    coraza: `${dir}/coraza-coreruleset/rules/@coraza.conf-recommended`,
+    corazaClone: `${dir}/coraza-coreruleset`,
     managedRoot: `${dir}/managed`,
     active: `${dir}/managed/active`,
   };
@@ -217,6 +217,19 @@ async function fileStamp(path: string): Promise<string> {
   } catch {
     return "missing";
   }
+}
+
+/** The clone's @coraza.conf-recommended (CORAZA_CONF_PATHS order), or null. */
+async function findCorazaConf(where: ReturnType<typeof paths>): Promise<string | null> {
+  for (const relative of CORAZA_CONF_PATHS) {
+    const path = `${where.corazaClone}/${relative}`;
+    try {
+      if ((await stat(path)).isFile()) return path;
+    } catch {
+      // try the next layout
+    }
+  }
+  return null;
 }
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -262,6 +275,7 @@ export async function prepareWafRuleFiles(): Promise<void> {
     const base = overrides.length > 0 ? `${where.active}/rules` : where.crsRules;
     rules = [...names].sort(compareNames).map((name) => `${base}/${name}`);
   }
+  const corazaConf = await findCorazaConf(where);
   const managedOf = (kind: ManagedWafRuleKind) =>
     setting.files.filter((file) => managedWafRuleKind(file.path) === kind).map((file) => `${where.active}/${file.path}`);
 
@@ -269,7 +283,7 @@ export async function prepareWafRuleFiles(): Promise<void> {
     ...(crsRules ?? []).map((file) => `rules/${file.name}:${file.size}:${file.mtimeMs}`),
     ...((await listFiles(where.crsPlugins)) ?? []).map((file) => `plugins/${file.name}:${file.size}:${file.mtimeMs}`),
     `setup:${await fileStamp(where.crsSetup)}`,
-    `coraza:${await fileStamp(where.coraza)}`,
+    `coraza:${corazaConf ?? "missing"}:${corazaConf ? await fileStamp(corazaConf) : ""}`,
   ];
   const digest = sha256(
     JSON.stringify({
@@ -281,6 +295,7 @@ export async function prepareWafRuleFiles(): Promise<void> {
   );
   const prepared: PreparedWafRules = {
     token: `r${setting.revision}.${localReload}-${digest.slice(0, 16)}`,
+    corazaConf,
     crsSetup: setting.files.some((file) => file.path === "crs-setup.conf") ? `${where.active}/crs-setup.conf` : null,
     rules,
     pluginsConfig: managedOf("plugin-config"),
@@ -378,10 +393,12 @@ export async function listWafRuleTree(): Promise<WafRuleTree> {
   const crsRules = await listFiles(where.crsRules, isRuleOrData);
   const plugins = await listFiles(where.crsPlugins);
   const setup: WafRuleFileEntry[] = [];
+  const corazaConf = await findCorazaConf(where);
   for (const [source, path, name] of [
     ["crs-setup", where.crsSetup, "crs-setup.conf.example"],
-    ["coraza", where.coraza, "@coraza.conf-recommended"],
+    ["coraza", corazaConf, "@coraza.conf-recommended"],
   ] as const) {
+    if (!path) continue;
     try {
       const info = await stat(path);
       setup.push({ source, name, size: info.size, customized: source === "crs-setup" && stored.has("crs-setup.conf") });
@@ -427,7 +444,7 @@ export async function readWafRuleSource(ref: WafRuleRef): Promise<string> {
   const where = paths(dir);
   let path: string | null = null;
   if (ref.source === "crs-setup" && ref.name === "crs-setup.conf.example") path = where.crsSetup;
-  else if (ref.source === "coraza" && ref.name === "@coraza.conf-recommended") path = where.coraza;
+  else if (ref.source === "coraza" && ref.name === "@coraza.conf-recommended") path = await findCorazaConf(where);
   else if (ref.source === "crs-rules" || ref.source === "host-plugins") {
     const folder = ref.source === "crs-rules" ? where.crsRules : where.crsPlugins;
     const listed = await listFiles(folder);

@@ -115,8 +115,8 @@ describe('prepareWafRuleFiles and the rule browser', () => {
     const crs = join(dir, 'coreruleset');
     await mkdir(join(crs, 'rules'), { recursive: true });
     await mkdir(join(crs, 'plugins'), { recursive: true });
-    await mkdir(join(dir, 'coraza-coreruleset', 'rules'), { recursive: true });
-    await writeFile(join(dir, 'coraza-coreruleset', 'rules', '@coraza.conf-recommended'), 'SecRuleEngine DetectionOnly\n');
+    await mkdir(join(dir, 'coraza-coreruleset', 'coraza', 'v3', 'files'), { recursive: true });
+    await writeFile(join(dir, 'coraza-coreruleset', 'coraza', 'v3', 'files', '@coraza.conf-recommended'), 'SecRuleEngine DetectionOnly\n');
     await writeFile(join(crs, 'crs-setup.conf.example'), '# setup\n');
     await writeFile(join(crs, 'rules', 'REQUEST-901-INITIALIZATION.conf'), `SecAction "id:901001,ver:'OWASP_CRS/4.25.0',pass"\n`);
     await writeFile(join(crs, 'rules', 'REQUEST-942-APPLICATION-ATTACK-SQLI.conf'), 'SecRule ARGS "@rx select" "id:942100,block"\n');
@@ -197,6 +197,30 @@ describe('prepareWafRuleFiles and the rule browser', () => {
     expect(pulled).not.toBe(reloaded);
     await setSetting(WAF_RULES_LOCAL_RELOAD_KEY, 1);
     expect(await token()).not.toBe(pulled);
+  });
+
+  it('finds @coraza.conf-recommended in the coraza/v3 layout, else in the legacy one', async () => {
+    const modern = `${dir}/coraza-coreruleset/coraza/v3/files/@coraza.conf-recommended`;
+    const legacy = `${dir}/coraza-coreruleset/rules/@coraza.conf-recommended`;
+    await prepareWafRuleFiles();
+    expect(preparedWafRules()!.corazaConf).toBe(modern);
+    expect(buildWafHandler(crsWaf).directives).toContain(`Include ${modern}`);
+    const modernToken = preparedWafRules()!.token;
+
+    // A checkout of the legacy module (tags up to v4.25.0) has only rules/.
+    await mkdir(join(dir, 'coraza-coreruleset', 'rules'), { recursive: true });
+    await writeFile(legacy, 'SecRuleEngine DetectionOnly\n');
+    await prepareWafRuleFiles();
+    expect(preparedWafRules()!.corazaConf).toBe(modern);
+    await rm(join(dir, 'coraza-coreruleset', 'coraza'), { recursive: true });
+    await prepareWafRuleFiles();
+    expect(preparedWafRules()!.corazaConf).toBe(legacy);
+    expect(preparedWafRules()!.token).not.toBe(modernToken);
+    const directives = buildWafHandler(crsWaf).directives as string;
+    expect(directives).toContain(`Include ${legacy}`);
+    expect(directives).not.toContain('coraza/v3/files');
+    expect((await listWafRuleTree()).setup.map((file) => file.name)).toEqual(['crs-setup.conf.example', '@coraza.conf-recommended']);
+    expect(await readWafRuleSource({ source: 'coraza', name: '@coraza.conf-recommended' })).toBe('SecRuleEngine DetectionOnly\n');
   });
 
   it('fails the build when the CRS clone holds no rules', async () => {

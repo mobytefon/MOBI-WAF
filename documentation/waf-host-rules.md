@@ -12,11 +12,14 @@ MOBI-WAF loads the OWASP Core Rule Set (CRS) from two git clones on the Docker h
    git clone https://github.com/corazawaf/coraza-coreruleset.git
    ```
 
-   Check out matching releases, not `main`: coraza-coreruleset `v4.X.Y` ships the CRS `v4.X.Y` rules plus the Coraza base config. For example:
+   Check out release tags, not `main`:
+
+   - **coreruleset**: the CRS rules. The LTS line (`v4.25.x`, patched quarterly through Q3 2027) changes the least; a newer `v4.X.Y` brings new detections, so run it in DetectionOnly for a while to catch false positives.
+   - **coraza-coreruleset**: only its `@coraza.conf-recommended` is used, the base config of the Coraza engine. Check out the `coraza/v3.X.Y` tag that matches the Coraza in the Caddy image (`github.com/corazawaf/coraza/v3` in `docker/caddy/go.mod`, v3.8.1 today), and move it together with Caddy: a newer file can use directives an older engine does not know. The file is read from `coraza/v3/files/`; checkouts of the legacy tags (up to `v4.25.0`, the old single module, file under `rules/`) still work.
 
    ```sh
-   git -C coreruleset checkout v4.25.0
-   git -C coraza-coreruleset checkout v4.25.0
+   git -C coreruleset checkout v4.25.2
+   git -C coraza-coreruleset checkout coraza/v3.8.1
    ```
 
 2. In `MOBI-WAF/.env` set the **absolute** host path of that folder:
@@ -45,7 +48,7 @@ With **Load OWASP CRS** on, each WAF handler gets, in this order:
 
 ```
 # MOBI-WAF rule files r<revision>.<node reload>-<hash>
-Include /etc/coraza/coraza-coreruleset/rules/@coraza.conf-recommended
+Include /etc/coraza/coraza-coreruleset/coraza/v3/files/@coraza.conf-recommended   (rules/… in a legacy checkout)
 Include /etc/coraza/coreruleset/crs-setup.conf.example     (or managed/active/crs-setup.conf)
 Include /etc/coraza/coreruleset/plugins/*-config.conf
 Include /etc/coraza/managed/active/plugins/<name>-config.conf   (dashboard files, one line each)
@@ -141,8 +144,8 @@ Instance sync does not copy files or the built Caddy JSON: the master sends data
 
 ## Troubleshooting
 
-- `failed to readfile: open /etc/coraza/...: no such file or directory` when applying: a clone is missing or `WAF_RULES_HOST_DIR` points at the wrong folder (Docker then mounts an empty directory it created). Check with `docker exec ingressi-caddy ls /etc/coraza/coreruleset /etc/coraza/coraza-coreruleset/rules`.
-- `failed to compile the directive "secrule": … duplicated id` or an unknown operator/action: a plugin rule reuses an id, or the CRS checkout is newer than the Coraza in the Caddy image supports. Check out the CRS release that matches coraza-coreruleset.
+- `failed to readfile: open /etc/coraza/...: no such file or directory` when applying: a clone is missing or `WAF_RULES_HOST_DIR` points at the wrong folder (Docker then mounts an empty directory it created). Check with `docker exec ingressi-caddy ls /etc/coraza/coreruleset/rules /etc/coraza/coraza-coreruleset/coraza/v3/files`. A missing `@coraza.conf-recommended` usually means coraza-coreruleset is on `main` or a `crs/…` tag of an older layout; check out a `coraza/v3.X.Y` tag.
+- `failed to compile the directive "secrule": … duplicated id` or an unknown operator/action/directive: a plugin rule reuses an id, or the CRS checkout or the `coraza/v3.X.Y` tag is newer than the Coraza in the Caddy image supports. Check out releases that match the Caddy image.
 - Dashboard paranoia level, thresholds or rule exclusions report a rule id that does not exist: the checked-out CRS release no longer has that rule.
 - `Could not write the WAF rule files to /etc/coraza/managed`: the web container lacks the `waf-managed` volume (an older docker-compose.yml). `holds no CRS rule files`: the coreruleset clone is empty on that node.
 - The page says the web container cannot read the clones: mount them into web as in docker-compose.yml; CRS rules are then included with a glob and cannot be customized.

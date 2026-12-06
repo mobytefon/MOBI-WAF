@@ -60,13 +60,27 @@ describe('crsIncludeDirectives', () => {
     const crs = crsIncludeDirectives('/etc/coraza');
     expect(crs.embedded).toBe(false);
     expect(crs.setup).toEqual([
-      'Include /etc/coraza/coraza-coreruleset/rules/@coraza.conf-recommended',
+      'Include /etc/coraza/coraza-coreruleset/coraza/v3/files/@coraza.conf-recommended',
       'Include /etc/coraza/coreruleset/crs-setup.conf.example',
       'Include /etc/coraza/coreruleset/plugins/*-config.conf',
     ]);
     expect(crs.beforeRules).toEqual(['Include /etc/coraza/coreruleset/plugins/*-before.conf']);
     expect(crs.rules).toEqual(['Include /etc/coraza/coreruleset/rules/*.conf']);
     expect(crs.afterRules).toEqual(['Include /etc/coraza/coreruleset/plugins/*-after.conf']);
+  });
+
+  it('includes the @coraza.conf-recommended the last build found', () => {
+    const legacy = '/etc/coraza/coraza-coreruleset/rules/@coraza.conf-recommended';
+    const crs = crsIncludeDirectives('/etc/coraza', {
+      token: 't',
+      corazaConf: legacy,
+      crsSetup: null,
+      rules: null,
+      pluginsConfig: [],
+      pluginsBefore: [],
+      pluginsAfter: [],
+    });
+    expect(crs.setup.slice(0, 2)).toEqual(['# MOBI-WAF rule files t', `Include ${legacy}`]);
   });
 });
 
@@ -85,7 +99,7 @@ describe('buildWafHandler with WAF_RULES_DIR', () => {
     const directives = handler.directives as string;
     // load_owasp_crs would serve every "@…" path from the embedded copy.
     expect(handler.load_owasp_crs).toBeUndefined();
-    expect(directives).toContain('Include /etc/coraza/coraza-coreruleset/rules/@coraza.conf-recommended');
+    expect(directives).toContain('Include /etc/coraza/coraza-coreruleset/coraza/v3/files/@coraza.conf-recommended');
     expect(directives).toContain('Include /etc/coraza/coreruleset/rules/*.conf');
     expect(directives).not.toContain('Include @');
   });

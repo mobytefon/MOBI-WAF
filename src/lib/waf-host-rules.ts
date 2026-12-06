@@ -8,6 +8,10 @@
  *   <dir>/coraza-coreruleset   https://github.com/corazawaf/coraza-coreruleset
  *   <dir>/coreruleset          https://github.com/coreruleset/coreruleset
  *
+ * Only @coraza.conf-recommended is read from coraza-coreruleset, at
+ * coraza/v3/files/ (tags coraza/v3.x, one per Coraza release) or, in
+ * checkouts of the legacy module frozen at v4.25.0, at rules/.
+ *
  * Unset or empty keeps the upstream behaviour: `Include @…` paths served from
  * the embedded coraza-coreruleset filesystem (load_owasp_crs on the handler).
  *
@@ -56,6 +60,13 @@ export function wafHostRulesDir(env: Readonly<Record<string, string | undefined>
 }
 
 /**
+ * Where coraza-coreruleset keeps @coraza.conf-recommended, relative to the
+ * clone, in the order they are tried: the coraza/v3 module (tags coraza/v3.x)
+ * first, then the legacy single module (tags up to v4.25.0).
+ */
+export const CORAZA_CONF_PATHS = ["coraza/v3/files/@coraza.conf-recommended", "rules/@coraza.conf-recommended"] as const;
+
+/**
  * What the last Caddy build wrote for this node (src/lib/waf-rule-files.ts):
  * the rule files managed from the dashboard and how to include them. Null
  * before any build, in tests and in embedded mode: the plain globs then.
@@ -63,6 +74,8 @@ export function wafHostRulesDir(env: Readonly<Record<string, string | undefined>
 export type PreparedWafRules = {
   /** Changes whenever a rule file Caddy reads changes; goes into a comment. */
   token: string;
+  /** The @coraza.conf-recommended found in the clone; null: the coraza/v3 path. */
+  corazaConf: string | null;
   /** The dashboard's copy of crs-setup.conf, replacing crs-setup.conf.example. */
   crsSetup: string | null;
   /** Every CRS rule file, one Include each; null: the rules/*.conf glob. */
@@ -127,7 +140,7 @@ export function crsIncludeDirectives(
       // coraza-caddy reuses a built WAF while its directives stay the same, so
       // the token makes Caddy read the files again once one of them changed.
       ...(prepared ? [`# MOBI-WAF rule files ${prepared.token}`] : []),
-      include(`${dir}/coraza-coreruleset/rules/@coraza.conf-recommended`),
+      include(prepared?.corazaConf ?? `${dir}/coraza-coreruleset/${CORAZA_CONF_PATHS[0]}`),
       include(prepared?.crsSetup ?? `${crs}/crs-setup.conf.example`),
       include(`${crs}/plugins/*-config.conf`),
       ...(prepared?.pluginsConfig ?? []).map(include),
