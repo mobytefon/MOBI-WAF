@@ -71,7 +71,16 @@ export function SecurityEvents({
     value: filter.value,
   }));
   const dimensions: FilterDimension[] = [
-    { key: "host", label: "Host", placeholder: "app.example.com", suggestions: data.hosts.list.map((host) => host.host) },
+    // MOBI-WAF: hosts with events in this range first, then every proxy host's domain (wildcards cannot be matched exactly).
+    {
+      key: "host",
+      label: "Host",
+      placeholder: "app.example.com",
+      suggestions: [
+        ...data.hosts.list.map((host) => host.host),
+        ...data.exclusionHosts.flatMap((host) => host.domains).filter((domain) => !domain.includes("*")),
+      ],
+    },
     { key: "waf_rule", label: "Rule", placeholder: "930130", suggestions: data.rules.list.map((rule) => String(rule.ruleId)) },
     { key: "ip", label: "Address", placeholder: "198.51.100.7", suggestions: data.sources.list.map((source) => source.ip) },
     { key: "path", label: "Path", placeholder: "/login" },

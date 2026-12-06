@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent,
 import { ChevronLeft, Filter as FilterIcon, Plus, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SuggestInput } from "@/components/ui/SuggestInput";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 
@@ -207,7 +207,6 @@ function AddFilter({ dimensions, onAdd, label }: { dimensions: readonly FilterDi
     onOpenChange(false);
   };
 
-  const listId = `${formId}-suggestions`;
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
@@ -268,24 +267,18 @@ function AddFilter({ dimensions, onAdd, label }: { dimensions: readonly FilterDi
               ]}
               className="self-start"
             />
-            <Input
+            {/* MOBI-WAF: a suggestion list under the field instead of a <datalist>. */}
+            <SuggestInput
               autoFocus
               aria-label={`${picked.label} value`}
               value={value}
-              onChange={(event) => setValue(event.target.value)}
+              onValueChange={setValue}
+              suggestions={picked.suggestions ?? []}
+              mono={picked.mono ?? true}
               placeholder={picked.placeholder}
-              list={picked.suggestions && picked.suggestions.length > 0 ? listId : undefined}
               className={cn("h-8", (picked.mono ?? true) && "num")}
-              autoComplete="off"
               spellCheck={false}
             />
-            {picked.suggestions && picked.suggestions.length > 0 && (
-              <datalist id={listId}>
-                {picked.suggestions.map((suggestion) => (
-                  <option key={suggestion} value={suggestion} />
-                ))}
-              </datalist>
-            )}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
                 Cancel
