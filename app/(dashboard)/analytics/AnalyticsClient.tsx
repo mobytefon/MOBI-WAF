@@ -599,7 +599,8 @@ export default function AnalyticsClient({
           rows={data.requests.data}
           loading={data.requests.loading}
           error={data.requests.error}
-          withDay={!live}
+          // MOBI-WAF: the day on every row, in the live (1h, 24h) ranges too.
+          withDay
           hasMore={data.requests.hasMore}
           loadingMore={data.requests.loadingMore}
           onMore={data.requests.loadMore}
