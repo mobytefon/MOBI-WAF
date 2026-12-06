@@ -24,7 +24,7 @@ The Caddy bouncer ([caddy-crowdsec-bouncer](https://github.com/hslatman/caddy-cr
    docker compose -f docker-compose.yml -f docker-compose.crowdsec.yml up -d --build
    ```
 
-   Alternatively, set `COMPOSE_FILE=docker-compose.yml:docker-compose.crowdsec.yml` in `.env`. List other overlays such as `docker-compose.postgres.yml` before it. The overlay adds:
+   Alternatively, set `COMPOSE_FILE=docker-compose.yml:docker-compose.crowdsec.yml` in `.env`. List other overlays such as `docker-compose.clickhouse-central.yml` too (see [Compose files by node role](production-deployment.md#compose-files-by-node-role)). The overlay adds:
    - `crowdsec`: built from `docker/crowdsec/`. It reads `access.log` read-only from `CADDY_LOGS_DIR` (or the `caddy-logs` volume).
    - `crowdsec-db`: its own PostgreSQL, on a network only `crowdsec` joins.
    - The CrowdSec settings and the shared `crowdsec-managed` volume on the `web` service.

@@ -1,8 +1,9 @@
 /**
- * MOBI-WAF: docker-compose.yml requires WAF_RULES_HOST_DIR (the host folder
- * of the OWASP CRS clones mounted into caddy). The e2e stacks run on the CRS
- * embedded in Caddy (tests/docker-compose.test.yml sets WAF_RULES_DIR empty),
- * so any folder satisfies the mount; an explicit value is kept.
+ * MOBI-WAF: docker-compose.yml mounts WAF_RULES_HOST_DIR (the host folder of
+ * the OWASP CRS clones, $HOME when unset) into caddy and web. The e2e stacks
+ * run on the CRS embedded in Caddy (tests/docker-compose.test.yml sets
+ * WAF_RULES_DIR empty), so a temporary folder keeps Docker from creating
+ * empty clone folders in the home directory; an explicit value is kept.
  */
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -248,7 +248,7 @@ So run Redis or Valkey highly available (Sentinel, a cluster, or a managed servi
 5. **Add standbys**: the same image and variables, a different `HA_NODE_ID`, their own data volume (it can start empty) and the same `SESSION_SECRET` (stored secrets are encrypted with it). Every node points `CADDY_API_URL` at the same Caddy admin endpoint, or the Caddy nodes are instance sync slaves of the cluster.
 6. **Put a load balancer in front** that checks `/api/health` (below), and give the containers 60 seconds to stop (`stop_grace_period: 60s`), so a hand-over loses nothing.
 
-`docker-compose.ha.yml` is a complete example on one machine: two web nodes, Valkey, MinIO and a Caddy load balancer.
+`docker-compose.ha.yml` is a complete example on one machine: two web nodes, Valkey, MinIO and a Caddy load balancer. (MOBI-WAF does not ship it, nor `docker-compose.postgres.yml` used below; take them from upstream `ingres-si/ingressi`.)
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.ha.yml up -d

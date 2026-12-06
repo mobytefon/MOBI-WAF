@@ -94,8 +94,6 @@ services:
     environment:
       COMPOSE_SKIP_OVERRIDE: "1"
       COMPOSE_EXTRA_FILE: /compose/tests/docker-compose.test.yml
-      # MOBI-WAF: docker-compose.yml requires it when this sidecar recreates caddy.
-      WAF_RULES_HOST_DIR: ${WAF_RULES_HOST_DIR}
   # Dex OIDC provider for OAuth E2E tests
   dex:
     image: dexidp/dex:v2.41.1

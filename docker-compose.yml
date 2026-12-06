@@ -145,8 +145,8 @@ services:
       # MOBI-WAF: WAF rule files (documentation/waf-host-rules.md), at the same
       # paths as in caddy: the clones read-only for the rule browser, and the
       # files edited from the dashboard, which web writes for caddy.
-      - ${WAF_RULES_HOST_DIR:?set WAF_RULES_HOST_DIR in .env (absolute host folder holding the coreruleset and coraza-coreruleset clones)}/coreruleset:/etc/coraza/coreruleset:ro
-      - ${WAF_RULES_HOST_DIR}/coraza-coreruleset:/etc/coraza/coraza-coreruleset:ro
+      - ${WAF_RULES_HOST_DIR:-${HOME}}/coreruleset:/etc/coraza/coreruleset:ro
+      - ${WAF_RULES_HOST_DIR:-${HOME}}/coraza-coreruleset:/etc/coraza/coraza-coreruleset:ro
       - waf-managed:/etc/coraza/managed
     depends_on:
       caddy:
@@ -225,10 +225,10 @@ services:
       - argus-run:/run/argus
       # MOBI-WAF: OWASP CRS rule clones on the host (documentation/waf-host-rules.md).
       # WAF_RULES_HOST_DIR is the ABSOLUTE host folder holding the coreruleset and
-      # coraza-coreruleset clones: l4-port-manager recreates caddy from its own
-      # /compose mount, where a relative path would point somewhere else.
-      - ${WAF_RULES_HOST_DIR:?set WAF_RULES_HOST_DIR in .env (absolute host folder holding the coreruleset and coraza-coreruleset clones)}/coreruleset:/etc/coraza/coreruleset:ro
-      - ${WAF_RULES_HOST_DIR}/coraza-coreruleset:/etc/coraza/coraza-coreruleset:ro
+      # coraza-coreruleset clones; unset or empty, the home of the user running
+      # docker compose. l4-port-manager gets the same value (see there).
+      - ${WAF_RULES_HOST_DIR:-${HOME}}/coreruleset:/etc/coraza/coreruleset:ro
+      - ${WAF_RULES_HOST_DIR:-${HOME}}/coraza-coreruleset:/etc/coraza/coraza-coreruleset:ro
       # WAF rule files edited from the dashboard, written by web.
       - waf-managed:/etc/coraza/managed:ro
     networks:
@@ -302,6 +302,10 @@ services:
       COMPOSE_DIR: /compose
       POLL_INTERVAL: "${L4_PORT_MANAGER_POLL_INTERVAL:-2}"
       DOCKER_HOST: tcp://docker-socket-proxy:2375
+      # MOBI-WAF: the host folder of the WAF rule clones, resolved here on the
+      # host. The compose run inside this container, which recreates caddy,
+      # would otherwise fall back to its own HOME (/root).
+      WAF_RULES_HOST_DIR: ${WAF_RULES_HOST_DIR:-${HOME}}
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - /etc/localtime:/etc/localtime:ro

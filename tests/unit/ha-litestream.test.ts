@@ -190,9 +190,6 @@ describe('the web image and the example', () => {
     for (const file of ['docker-compose.yml', 'tests/docker-compose.test.yml']) {
       expect(readFileSync(join(ROOT, file), 'utf8'), file).not.toMatch(/HA_ENABLED|docker-compose\.ha\.yml/);
     }
-    const example = readFileSync(join(ROOT, 'docker-compose.ha.yml'), 'utf8');
-    expect(example).toContain('HA_ENABLED: "true"');
-    expect(example.match(/api\/health\?scope=live/g)).toHaveLength(2);
-    expect(example).toContain('health_uri /api/health\n');
+    // MOBI-WAF ships no docker-compose.ha.yml example (removed: HA is not run).
   });
 });

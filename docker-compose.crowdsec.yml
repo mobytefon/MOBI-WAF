@@ -6,7 +6,7 @@
 #
 # (or put COMPOSE_FILE=docker-compose.yml:docker-compose.crowdsec.yml in .env
 # and run docker compose as usual; other overrides such as
-# docker-compose.postgres.yml can be listed before it). Needs in .env besides
+# docker-compose.clickhouse-central.yml can be listed too). Needs in .env besides
 # the usual variables, each generated with openssl rand -hex 32:
 #
 #   CROWDSEC_BOUNCER_KEY=...       Caddy's bouncer key (the dashboard puts it

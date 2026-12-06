@@ -22,13 +22,13 @@ MOBI-WAF loads the OWASP Core Rule Set (CRS) from two git clones on the Docker h
    git -C coraza-coreruleset checkout coraza/v3.8.1
    ```
 
-2. In `MOBI-WAF/.env` set the **absolute** host path of that folder:
+2. If that folder is the home of the user who runs `docker compose`, there is nothing to set: `WAF_RULES_HOST_DIR` defaults to `$HOME`. Otherwise set its **absolute** path in `MOBI-WAF/.env`:
 
    ```sh
-   WAF_RULES_HOST_DIR=/home/<user>
+   WAF_RULES_HOST_DIR=/srv/waf-rules
    ```
 
-   `docker compose` refuses to start without it. The path must be absolute because the `l4-port-manager` sidecar recreates the caddy container from its own `/compose` mount, where a relative path points somewhere else.
+   Write the path in full, not relative and not with `~`: the `l4-port-manager` sidecar recreates the caddy container with `docker compose` inside its own container (from its `/compose` mount, with `/root` as home). It receives the value already resolved on the host, `$HOME` included. Run `docker compose` as the user whose home holds the clones, not through `sudo` (which makes `$HOME` `/root`).
 
 3. `docker compose up -d`. The clones are mounted read-only into caddy and web, at the same paths, and web and caddy share the `waf-managed` volume for the files edited from the dashboard:
 
@@ -144,7 +144,7 @@ Instance sync does not copy files or the built Caddy JSON: the master sends data
 
 ## Troubleshooting
 
-- `failed to readfile: open /etc/coraza/...: no such file or directory` when applying: a clone is missing or `WAF_RULES_HOST_DIR` points at the wrong folder (Docker then mounts an empty directory it created). Check with `docker exec ingressi-caddy ls /etc/coraza/coreruleset/rules /etc/coraza/coraza-coreruleset/coraza/v3/files`. A missing `@coraza.conf-recommended` usually means coraza-coreruleset is on `main` or a `crs/…` tag of an older layout; check out a `coraza/v3.X.Y` tag.
+- `failed to readfile: open /etc/coraza/...: no such file or directory` when applying: a clone is missing, or `WAF_RULES_HOST_DIR` (unset: `$HOME`) points at the wrong folder (Docker then mounts an empty directory it created). Check with `docker exec ingressi-caddy ls /etc/coraza/coreruleset/rules /etc/coraza/coraza-coreruleset/coraza/v3/files`. A missing `@coraza.conf-recommended` usually means coraza-coreruleset is on `main` or a `crs/…` tag of an older layout; check out a `coraza/v3.X.Y` tag.
 - `failed to compile the directive "secrule": … duplicated id` or an unknown operator/action/directive: a plugin rule reuses an id, or the CRS checkout or the `coraza/v3.X.Y` tag is newer than the Coraza in the Caddy image supports. Check out releases that match the Caddy image.
 - Dashboard paranoia level, thresholds or rule exclusions report a rule id that does not exist: the checked-out CRS release no longer has that rule.
 - `Could not write the WAF rule files to /etc/coraza/managed`: the web container lacks the `waf-managed` volume (an older docker-compose.yml). `holds no CRS rule files`: the coreruleset clone is empty on that node.

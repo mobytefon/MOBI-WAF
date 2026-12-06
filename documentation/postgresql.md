@@ -1,5 +1,7 @@
 # PostgreSQL
 
+> **MOBI-WAF:** this fork does not ship `docker-compose.postgres.yml` (removed with `docker-compose.ha.yml`: neither is run here). Use [your own PostgreSQL](#with-your-own-postgresql); the sections about the bundled PostgreSQL and its `replicas` profile apply only with that file taken from upstream (`ingres-si/ingressi`).
+
 Ingressi keeps its configuration in a database: hosts, certificates, users, sessions, settings and the audit log. By default that is SQLite, one file (`ingressi.db`) in the data volume. It can use PostgreSQL instead. Traffic analytics stay in ClickHouse either way, and nothing in the dashboard changes with the database.
 
 ## When to use PostgreSQL

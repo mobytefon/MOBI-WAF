@@ -61,8 +61,39 @@ Start from `.env.example` (`chmod 600 .env`), then set at least:
 | `DOCKER_SOCKET` | `/run/user/<uid>/docker.sock` (`id -u` gives the uid) |
 | `CLICKHOUSE_PASSWORD` | `openssl rand -hex 24`; the same on every node with centralised analytics |
 | `CLICKHOUSE_IMAGE` | with centralised analytics: the same pinned tag on every node |
+| `WAF_RULES_HOST_DIR` | only if the CRS clones are not in the user's home: their absolute parent folder ([WAF rules from the host](waf-host-rules.md)) |
+| `COMPOSE_FILE` | the overlays of this node's role (next section) |
 
-`docker compose config --quiet` checks the result before the first start.
+Write host paths in full, never with `~`: the `l4-port-manager` sidecar recreates caddy with `docker compose` inside its own container, where `~` is `/root`. `docker compose config --quiet` checks the result before the first start.
+
+## Compose files by node role
+
+`docker-compose.yml` is the whole single-node stack. Each overlay adds one feature, or one role in a multi-node setup, and is used only when it is listed in `COMPOSE_FILE` in `.env` (separated by `:`, `docker-compose.yml` first). With `COMPOSE_FILE` set, every `docker compose` command on the node uses the same files, with no `-f`.
+
+| File | Adds | Where |
+|---|---|---|
+| `docker-compose.yml` | web, caddy, l4-port-manager and its socket proxy; ClickHouse and GeoIP updates as profiles (`COMPOSE_PROFILES`) | every node |
+| `docker-compose.clickhouse-central.yml` | Distributed tables over every node's ClickHouse ([Centralised analytics](clickhouse-cluster.md)) | central node |
+| `docker-compose.clickhouse-shard.yml` | ClickHouse's native port on the private address, for the central node | satellite nodes |
+| `docker-compose.crowdsec.yml` | CrowdSec with its local API and database ([CrowdSec](crowdsec.md)) | single node, or central node |
+| `docker-compose.crowdsec-central.yml` | the local API published for the satellites ([Centralised CrowdSec](crowdsec-central.md)); after `docker-compose.crowdsec.yml` | central node |
+| `docker-compose.crowdsec-agent.yml` | CrowdSec as a log processor of the central local API; **instead of** `docker-compose.crowdsec.yml` | satellite nodes |
+| `docker-compose.argus.yml` | the Argus ML sidecar ([Argus Sentinel ML](argus-ml.md)) | any node |
+
+Usual combinations:
+
+```bash
+# Single node, CrowdSec on it
+COMPOSE_FILE=docker-compose.yml:docker-compose.crowdsec.yml
+# Central node
+COMPOSE_FILE=docker-compose.yml:docker-compose.clickhouse-central.yml:docker-compose.crowdsec.yml:docker-compose.crowdsec-central.yml
+# Satellite node
+COMPOSE_FILE=docker-compose.yml:docker-compose.clickhouse-shard.yml:docker-compose.crowdsec-agent.yml
+```
+
+Append `:docker-compose.argus.yml` on a node that runs the ML sidecar. With `COMPOSE_FILE` set, Docker no longer reads `docker-compose.override.yml` on its own; list it as well if the node has one. `docker compose config --services` shows the services the node will run.
+
+No overlay changes the `caddy` service: when L4 ports change, the `l4-port-manager` recreates caddy from `docker-compose.yml` (plus `docker-compose.override.yml` and at most one file named in `COMPOSE_EXTRA_FILE`), so anything an overlay set on caddy would be lost then. Settings caddy needs from an overlay's feature (the CrowdSec bouncer, the Argus socket volume) are in `docker-compose.yml` or in the Caddy config the dashboard pushes. `tests/unit/compose-layout.test.ts` checks this.
 
 ## After the first start
 
