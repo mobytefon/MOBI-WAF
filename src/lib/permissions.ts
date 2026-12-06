@@ -62,8 +62,8 @@ export const PERMISSION_AREAS = {
     instanceWide: true,
   },
   crowdsec: {
-    label: "CrowdSec",
-    description: "CrowdSec alerts, decisions (banning and unbanning addresses), whitelists and the global CrowdSec settings.",
+    label: "Botnet",
+    description: "Botnet protection: its alerts, decisions (banning and unbanning addresses), whitelists and global settings.",
     actions: ["read", "write"],
     instanceWide: true,
   },

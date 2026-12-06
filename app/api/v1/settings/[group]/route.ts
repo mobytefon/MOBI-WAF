@@ -92,7 +92,7 @@ const SETTINGS_HANDLERS: Record<string, SettingsHandler> = {
     save: saveCrowdSecSettings as (data: never) => Promise<void>,
     storageKey: "crowdsec",
     applyCaddy: true,
-    audit: "Updated the CrowdSec settings",
+    audit: "Updated the Botnet settings",
   },
 };
 

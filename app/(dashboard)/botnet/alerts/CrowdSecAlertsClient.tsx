@@ -17,7 +17,7 @@ import { CROWDSEC_RANGES, type CrowdSecRange } from "@/src/lib/crowdsec/ranges";
 import { getCrowdSecAlertAction } from "../actions";
 import { CrowdSecError, CrowdSecShell } from "../CrowdSecShell";
 import { BanDialog } from "../decisions/BanDialog";
-import { formatWhen, sourceOf } from "../format";
+import { formatWhen, hideEngineNames, originLabel, scenarioLabel, sourceOf } from "../format";
 
 const PER_PAGE = 50;
 
@@ -46,7 +46,7 @@ export default function CrowdSecAlertsClient({ configured, range, filters, alert
     const params = new URLSearchParams({ range: nextRange });
     for (const [key, value] of Object.entries(next)) if (value.trim()) params.set(key, value.trim());
     setPage(1);
-    router.push(`/crowdsec/alerts?${params}`);
+    router.push(`/botnet/alerts?${params}`);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -63,7 +63,7 @@ export default function CrowdSecAlertsClient({ configured, range, filters, alert
   return (
     <CrowdSecShell
       title="Alerts"
-      description={`What CrowdSec detected in Caddy's access log, ${CROWDSEC_RANGES[range].label}.`}
+      description={`What the botnet protection detected in the access log, ${CROWDSEC_RANGES[range].label}.`}
       configured={configured}
       canOpenSecurity={canOpenSecurity}
       actions={
@@ -83,11 +83,11 @@ export default function CrowdSecAlertsClient({ configured, range, filters, alert
         </label>
         <label className="flex flex-col gap-1 text-[13px] font-medium">
           Scenario
-          <Input className="num w-72" value={draft.scenario} onChange={(e) => setDraft({ ...draft, scenario: e.target.value })} placeholder="crowdsecurity/http-probing" />
+          <Input className="num w-72" value={draft.scenario} onChange={(e) => setDraft({ ...draft, scenario: e.target.value })} placeholder="http-probing" />
         </label>
         <label className="flex flex-col gap-1 text-[13px] font-medium">
           Origin
-          <Input className="num w-40" value={draft.origin} onChange={(e) => setDraft({ ...draft, origin: e.target.value })} placeholder="crowdsec" />
+          <Input className="num w-40" value={draft.origin} onChange={(e) => setDraft({ ...draft, origin: e.target.value })} placeholder="detected" />
         </label>
         <Button type="submit">Filter</Button>
         {(filters.ip || filters.scenario || filters.origin) && (
@@ -121,7 +121,7 @@ export default function CrowdSecAlertsClient({ configured, range, filters, alert
                   <TableRow key={alert.id}>
                     <TableCell className="num whitespace-nowrap">{formatWhen(alert.start_at ?? alert.created_at)}</TableCell>
                     <TableCell className="num [overflow-wrap:anywhere]">
-                      {alert.scenario}
+                      {scenarioLabel(alert.scenario)}
                       {alert.simulated && <span className="ml-2 text-xs text-muted-foreground">simulated</span>}
                     </TableCell>
                     <TableCell>
@@ -161,9 +161,9 @@ function AlertDetail({ alert, onClose }: { alert: CrowdSecAlert | null; onClose:
     <AppDialog open onClose={onClose} title={`Alert #${alert.id}`} maxWidth="xl">
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1.5 text-[13px]">
         <dt className="text-muted-foreground">Scenario</dt>
-        <dd className="num [overflow-wrap:anywhere]">{alert.scenario}</dd>
+        <dd className="num [overflow-wrap:anywhere]">{scenarioLabel(alert.scenario)}</dd>
         <dt className="text-muted-foreground">Message</dt>
-        <dd className="[overflow-wrap:anywhere]">{alert.message ?? "—"}</dd>
+        <dd className="[overflow-wrap:anywhere]">{alert.message ? hideEngineNames(alert.message) : "—"}</dd>
         <dt className="text-muted-foreground">Source</dt>
         <dd>
           <span className="num">{source.address}</span> {source.where && <span className="text-muted-foreground">· {source.where}</span>}
@@ -181,7 +181,7 @@ function AlertDetail({ alert, onClose }: { alert: CrowdSecAlert | null; onClose:
           <ul className="num text-[13px]">
             {alert.decisions!.map((decision) => (
               <li key={decision.id}>
-                #{decision.id} · {decision.type} {decision.scope}:{decision.value} · {decision.duration} · {decision.origin}
+                #{decision.id} · {decision.type} {decision.scope}:{decision.value} · {decision.duration} · {originLabel(decision.origin)}
               </li>
             ))}
           </ul>
@@ -198,7 +198,7 @@ function AlertDetail({ alert, onClose }: { alert: CrowdSecAlert | null; onClose:
                   {event.meta.map((item) => (
                     <div key={item.key} className="contents">
                       <dt className="text-muted-foreground">{item.key}</dt>
-                      <dd className="num [overflow-wrap:anywhere]">{item.value}</dd>
+                      <dd className="num [overflow-wrap:anywhere]">{hideEngineNames(item.value)}</dd>
                     </div>
                   ))}
                 </dl>

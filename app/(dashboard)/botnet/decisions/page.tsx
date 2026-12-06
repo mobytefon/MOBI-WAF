@@ -4,16 +4,19 @@ import { isCrowdSecAgent, isCrowdSecConfigured, readsCrowdSecAlerts } from "@/sr
 import { crowdSecActionError } from "@/src/lib/crowdsec/api";
 import { listActiveDecisions, type ActiveDecision } from "@/src/lib/crowdsec/decisions";
 import { fetchCrowdSecMetrics } from "@/src/lib/crowdsec/lapi-client";
+import { engineOrigin } from "@/src/lib/crowdsec/query";
 import CrowdSecDecisionsClient from "./CrowdSecDecisionsClient";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "CrowdSec decisions" };
+export const metadata = { title: "Botnet decisions" };
 
 /** Active CrowdSec decisions, adding and deleting them, and looking an address up in every list. */
 export default async function CrowdSecDecisionsPage({ searchParams }: { searchParams: Promise<{ origin?: string }> }) {
   const { access } = await requirePermission("crowdsec:read");
   const params = await searchParams;
-  const origin = params.origin && /^[A-Za-z0-9_.:-]{1,100}$/.test(params.origin) ? params.origin : "";
+  // Links name the origin in words ("detected"); the engine knows it as "crowdsec".
+  const wanted = params.origin ? engineOrigin(params.origin) : "";
+  const origin = /^[A-Za-z0-9_.:-]{1,100}$/.test(wanted) ? wanted : "";
   const configured = isCrowdSecConfigured();
   let decisions: ActiveDecision[] = [];
   let byOrigin: Record<string, number> | null = null;

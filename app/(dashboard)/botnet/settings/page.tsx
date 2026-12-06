@@ -10,7 +10,7 @@ import { readManagedStatus } from "@/src/lib/crowdsec/managed-sync";
 import CrowdSecSettingsClient from "./CrowdSecSettingsClient";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "CrowdSec settings" };
+export const metadata = { title: "Botnet settings" };
 
 /** The watcher writes its snapshot every minute; older means the crowdsec container is not running. */
 function isFresh(at: string | undefined): boolean {
@@ -42,7 +42,6 @@ export default async function CrowdSecSettingsPage() {
   return (
     <CrowdSecSettingsClient
       configured={environment !== null}
-      lapiUrl={environment?.lapiUrl ?? null}
       role={environment?.role ?? "central"}
       nodes={nodes}
       settings={settings}

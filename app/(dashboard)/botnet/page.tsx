@@ -6,7 +6,7 @@ import { isCrowdSecRange, listCrowdSecHostUse, loadCrowdSecDashboard, type Crowd
 import CrowdSecDashboardClient from "./CrowdSecDashboardClient";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "CrowdSec" };
+export const metadata = { title: "Botnet" };
 
 /** CrowdSec at a glance: alerts of the period, active decisions, top scenarios and sources. */
 export default async function CrowdSecDashboardPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
@@ -21,7 +21,7 @@ export default async function CrowdSecDashboardPage({ searchParams }: { searchPa
     try {
       dashboard = await loadCrowdSecDashboard(range);
     } catch (failure) {
-      error = crowdSecActionError(failure, "The CrowdSec figures could not be read");
+      error = crowdSecActionError(failure, "The botnet figures could not be read");
     }
   }
   const hosts = await listCrowdSecHostUse();

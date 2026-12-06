@@ -106,6 +106,8 @@ const ENTITY_LABELS: Record<string, string> = {
   proxy_host: "Proxy host",
   l4_proxy_host: "L4 host",
   access_list: "Access list",
+  crowdsec_decision: "Botnet decision",
+  crowdsec_whitelist: "Botnet whitelist",
   access_list_entry: "Access list entry",
   access_list_rule: "Access list rule",
   certificate: "Certificate",

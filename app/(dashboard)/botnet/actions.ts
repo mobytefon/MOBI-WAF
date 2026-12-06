@@ -25,7 +25,7 @@ export type CrowdSecActionResult<T> = { ok: true; value: T } | { ok: false; erro
 async function run<T>(operation: () => Promise<T>, fallback: string): Promise<CrowdSecActionResult<T>> {
   try {
     const value = await operation();
-    revalidatePath("/crowdsec", "layout");
+    revalidatePath("/botnet", "layout");
     return { ok: true, value };
   } catch (error) {
     const message = crowdSecActionError(error, "");
@@ -113,10 +113,10 @@ export async function saveCrowdSecSettingsAction(input: CrowdSecSettings): Promi
       else await setSetting(CROWDSEC_SETTINGS_KEY, previous);
       await applyCaddyConfig().catch(() => undefined);
       const detail = error instanceof CaddyApplyError ? `: ${error.message}` : "";
-      return { ok: false as const, error: `Caddy did not take the configuration, so the CrowdSec settings were put back${detail}` };
+      return { ok: false as const, error: `Caddy did not take the configuration, so the Botnet settings were put back${detail}` };
     }
-    await logAuditEvent({ userId, action: "update", entityType: "setting", summary: "Updated the CrowdSec settings", data: value });
-    revalidatePath("/crowdsec", "layout");
+    await logAuditEvent({ userId, action: "update", entityType: "setting", summary: "Updated the Botnet settings", data: value });
+    revalidatePath("/botnet", "layout");
     return { ok: true as const, value: null };
   });
 }

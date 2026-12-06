@@ -51,7 +51,7 @@ const MAX_EXPRESSION = 2_000;
 
 const EMPTY: Stored = { nextId: 1, generation: 0, entries: [] };
 
-export const WHITELISTS_MANAGED_ON_MASTER = "CrowdSec whitelists are managed on the master instance";
+export const WHITELISTS_MANAGED_ON_MASTER = "Botnet whitelists are managed on the master instance";
 
 /** A whitelist from the master, checked again; null when it is not one this release would store. */
 function replicaEntry(entry: unknown): CrowdSecWhitelist | null {
@@ -135,7 +135,7 @@ export function normalizeWhitelistInput(input: CrowdSecWhitelistInput): Omit<Cro
   let values: string[];
   if (input.kind === "expression") {
     const expression = (Array.isArray(input.values) ? input.values.join(" ") : String(input.values ?? "")).trim();
-    if (!expression) throw new ApiValidationError("Enter a CrowdSec expression, e.g. evt.Meta.ASNNumber in ['7552']");
+    if (!expression) throw new ApiValidationError("Enter an expression, e.g. evt.Meta.ASNNumber in ['7552']");
     if (expression.length > MAX_EXPRESSION || hasControlCharacters(expression)) {
       throw new ApiValidationError(`The expression must be one line of at most ${MAX_EXPRESSION} characters`);
     }
@@ -200,7 +200,7 @@ export async function createCrowdSecWhitelist(input: CrowdSecWhitelistInput, act
     stored.entries.push(created);
     return created;
   });
-  await logAuditEvent({ userId: actorUserId, action: "create", entityType: "crowdsec_whitelist", entityId: entry.id, summary: `Created CrowdSec whitelist "${entry.name}"`, data: entry });
+  await logAuditEvent({ userId: actorUserId, action: "create", entityType: "crowdsec_whitelist", entityId: entry.id, summary: `Created Botnet whitelist "${entry.name}"`, data: entry });
   return entry;
 }
 
@@ -213,7 +213,7 @@ export async function updateCrowdSecWhitelist(id: number, input: CrowdSecWhiteli
     stored.entries[index] = updated;
     return updated;
   });
-  await logAuditEvent({ userId: actorUserId, action: "update", entityType: "crowdsec_whitelist", entityId: id, summary: `Updated CrowdSec whitelist "${entry.name}"`, data: entry });
+  await logAuditEvent({ userId: actorUserId, action: "update", entityType: "crowdsec_whitelist", entityId: id, summary: `Updated Botnet whitelist "${entry.name}"`, data: entry });
   return entry;
 }
 
@@ -223,13 +223,13 @@ export async function deleteCrowdSecWhitelist(id: number, actorUserId: number | 
     if (index < 0) throw new ApiClientError("Whitelist not found", 404);
     return stored.entries.splice(index, 1)[0];
   });
-  await logAuditEvent({ userId: actorUserId, action: "delete", entityType: "crowdsec_whitelist", entityId: id, summary: `Deleted CrowdSec whitelist "${removed.name}"`, data: removed });
+  await logAuditEvent({ userId: actorUserId, action: "delete", entityType: "crowdsec_whitelist", entityId: id, summary: `Deleted Botnet whitelist "${removed.name}"`, data: removed });
 }
 
 /** Raises the generation without a change, so the whitelists are handed to CrowdSec again. */
 export async function reapplyCrowdSecWhitelists(actorUserId: number | null): Promise<number> {
   const generation = await change((stored) => stored.generation + 1);
-  await logAuditEvent({ userId: actorUserId, action: "update", entityType: "crowdsec_whitelist", summary: "Applied the CrowdSec whitelists again" });
+  await logAuditEvent({ userId: actorUserId, action: "update", entityType: "crowdsec_whitelist", summary: "Applied the Botnet whitelists again" });
   return generation;
 }
 

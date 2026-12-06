@@ -8,7 +8,7 @@ import { CROWDSEC_RANGES, isCrowdSecRange } from "@/src/lib/crowdsec/ranges";
 import CrowdSecAlertsClient from "./CrowdSecAlertsClient";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "CrowdSec alerts" };
+export const metadata = { title: "Botnet alerts" };
 
 const ALERT_LIST_LIMIT = 500;
 

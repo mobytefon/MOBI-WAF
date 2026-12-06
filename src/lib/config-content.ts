@@ -98,7 +98,7 @@ export const CONFIG_SETTING_LABELS: Record<ConfigSettingKey, string> = {
   upstream_dns_resolution: "Upstream DNS resolution",
   geoblock: "Geoblocking",
   waf: "WAF",
-  crowdsec: "CrowdSec",
+  crowdsec: "Botnet",
   error_pages: "Error pages",
   default_response: "Default response",
   trusted_proxies: "Trusted proxies",

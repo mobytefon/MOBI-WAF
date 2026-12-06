@@ -8,7 +8,7 @@ import { readCrowdSecWhitelistState } from "@/src/lib/models/crowdsec-whitelists
 import CrowdSecWhitelistsClient from "./CrowdSecWhitelistsClient";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "CrowdSec whitelists" };
+export const metadata = { title: "Botnet whitelists" };
 
 /** Whitelists CrowdSec applies to Caddy's log lines (no alert, no ban), and how far CrowdSec has applied them. */
 export default async function CrowdSecWhitelistsPage() {
