@@ -60,6 +60,11 @@ services:
       BOUNCER_KEY_ingressi_caddy: ${CROWDSEC_BOUNCER_KEY:?ERROR - CROWDSEC_BOUNCER_KEY is required}
       # Optional: enroll in the CrowdSec console (app.crowdsec.net).
       ENROLL_KEY: ${CROWDSEC_ENROLL_KEY:-}
+      # How the log processor and cscli reach the local API in this container.
+      # Not the image's default http://0.0.0.0:8080: behind a proxy set in
+      # Docker's client configuration (HTTP_PROXY in every container),
+      # 0.0.0.0 is not in NO_PROXY and the sign-in goes to the proxy.
+      LOCAL_API_URL: http://127.0.0.1:8080
       # Read by docker/crowdsec/config.yaml.local.
       CROWDSEC_DB_PASSWORD: ${CROWDSEC_DB_PASSWORD:?ERROR - CROWDSEC_DB_PASSWORD is required}
       # The dashboard's machine account (docker/crowdsec/ingressi-entrypoint.sh).

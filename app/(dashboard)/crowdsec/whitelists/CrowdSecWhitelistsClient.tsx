@@ -21,6 +21,7 @@ import {
   updateCrowdSecWhitelistAction,
 } from "../actions";
 import { CrowdSecShell } from "../CrowdSecShell";
+import { useCrowdSecNode } from "../CrowdSecNodeContext";
 import { formatWhen } from "../format";
 
 const KINDS: { value: WhitelistKind; label: string; placeholder: string; hint: string }[] = [
@@ -71,6 +72,7 @@ export default function CrowdSecWhitelistsClient({ configured, generation, white
   const [draft, setDraft] = useState<Draft | null>(null);
   const [preview, setPreview] = useState<Row | null>(null);
   const [pending, start] = useTransition();
+  const { whitelistReplica } = useCrowdSecNode();
 
   const edit = (row: Row | null) =>
     setDraft(
@@ -131,6 +133,11 @@ export default function CrowdSecWhitelistsClient({ configured, generation, white
         ) : undefined
       }
     >
+      {whitelistReplica && (
+        <Banner tone="info" title="These whitelists come from the master instance.">
+          They are changed on the master&apos;s dashboard and reach this node with instance sync; this node&apos;s CrowdSec applies them.
+        </Banner>
+      )}
       <ApplyStatus generation={generation} managed={managed} />
       <SectionCard title="Whitelists" count={whitelists.length} headingLevel={2}>
         {whitelists.length === 0 ? (

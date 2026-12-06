@@ -1,6 +1,6 @@
 import { requirePermission } from "@/src/lib/auth";
 import { can } from "@/src/lib/permissions";
-import { isCrowdSecConfigured } from "@/src/lib/crowdsec/config";
+import { isCrowdSecAgent, isCrowdSecConfigured, readsCrowdSecAlerts } from "@/src/lib/crowdsec/config";
 import { crowdSecActionError } from "@/src/lib/crowdsec/api";
 import { listAlerts, type CrowdSecAlert } from "@/src/lib/crowdsec/lapi-client";
 import { parseAlertQuery } from "@/src/lib/crowdsec/query";
@@ -23,7 +23,8 @@ export default async function CrowdSecAlertsPage({ searchParams }: { searchParam
   const configured = isCrowdSecConfigured();
   let alerts: CrowdSecAlert[] = [];
   let error: string | null = null;
-  if (configured) {
+  // A satellite reads them from the central node only with a machine account of its own.
+  if (readsCrowdSecAlerts()) {
     try {
       const search = new URLSearchParams({ since: CROWDSEC_RANGES[range].since, limit: String(ALERT_LIST_LIMIT) });
       for (const [key, value] of Object.entries(filters)) if (value) search.set(key, value);
@@ -40,7 +41,8 @@ export default async function CrowdSecAlertsPage({ searchParams }: { searchParam
       alerts={alerts}
       limit={ALERT_LIST_LIMIT}
       error={error}
-      canWrite={can(access, "crowdsec:write")}
+      // Decisions are changed on the central node only.
+      canWrite={can(access, "crowdsec:write") && !isCrowdSecAgent()}
       canOpenSecurity={can(access, "waf:read")}
     />
   );

@@ -197,6 +197,11 @@ export const CROWDSEC_OPENAPI_SCHEMAS = {
     type: "object",
     properties: {
       configured: { type: "boolean" },
+      role: {
+        type: "string",
+        enum: ["central", "agent"],
+        description: "agent on a satellite of a centralised CrowdSec: lapi is then the check of its bouncer key against the central local API.",
+      },
       settings: ref("CrowdSecSettings"),
       lapi: { type: ["object", "null"], properties: { ok: { type: "boolean" }, error: { type: "string" } } },
       activeDecisions: {

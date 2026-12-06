@@ -8,6 +8,7 @@
 import { isIP } from "node:net";
 import { ApiClientError, ApiValidationError } from "../api-errors";
 import { getCrowdSecEnvironment, type CrowdSecEnvironment } from "./config";
+import { CROWDSEC_DASHBOARD_USER_AGENT, CROWDSEC_MANAGED_ON_CENTRAL } from "./nodes";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const MANUAL_SCENARIO = "manual/ingressi";
@@ -101,8 +102,11 @@ function describeFailure(error: unknown): string {
 }
 
 async function send(url: string, init: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Response> {
+  // Named, so the local API's bouncer list tells the dashboard's lookups with
+  // the bouncer key from Caddy's pulls (crowdsec/nodes.ts).
+  const headers = { "User-Agent": CROWDSEC_DASHBOARD_USER_AGENT, ...init.headers };
   try {
-    return await fetch(url, { ...init, redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
+    return await fetch(url, { ...init, headers, redirect: "error", signal: AbortSignal.timeout(timeoutMs) });
   } catch (error) {
     throw new CrowdSecUnavailableError(`CrowdSec request failed: ${describeFailure(error)}`);
   }
@@ -153,6 +157,8 @@ async function machineToken(environment: CrowdSecEnvironment, renew = false): Pr
 /** A request as the machine; signs in again once when the token is refused. */
 async function machineRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const environment = requireEnvironment();
+  // A satellite's machine account only reads (documentation/crowdsec-central.md).
+  if (environment.role === "agent" && (init.method ?? "GET") !== "GET") throw new ApiClientError(CROWDSEC_MANAGED_ON_CENTRAL, 409);
   let renew = false;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const token = await machineToken(environment, renew);
@@ -275,6 +281,19 @@ export async function decisionsForAddress(address: string): Promise<CrowdSecDeci
 export async function checkLapi(): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     await machineRequest<unknown>("/v1/heartbeat");
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "CrowdSec is unreachable" };
+  }
+}
+
+/**
+ * Whether the LAPI accepts this instance's bouncer key: what a satellite node
+ * checks, as it has no machine account (documentation/crowdsec-central.md).
+ */
+export async function checkBouncerKey(): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    await bouncerRequest<unknown>("/v1/decisions?ip=127.0.0.1");
     return { ok: true };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "CrowdSec is unreachable" };

@@ -1,0 +1,22 @@
+# Merged over the image's /etc/crowdsec/config.yaml on a satellite node
+# (docker-compose.crowdsec-agent.yml): the log processor only, sending its
+# alerts to the central node's local API. ingressi-entrypoint.sh installs this
+# file as /etc/crowdsec/config.yaml.local on every start when
+# DISABLE_LOCAL_API is true; edit it here, not in the volume. CrowdSec
+# substitutes environment variables in this file before parsing it, so it
+# must not mention any of them, not even in a comment.
+
+# No local API and no database here: the central node keeps the alerts and
+# decisions. The URL and credentials of the central local API are in
+# local_api_credentials.yaml, written by the image's docker_start.sh.
+api:
+  server:
+    enable: false
+
+# The agent's own metrics (parsers, scenarios, acquisition), on the compose
+# network only.
+prometheus:
+  enabled: true
+  level: full
+  listen_addr: 0.0.0.0
+  listen_port: 6060

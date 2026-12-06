@@ -1,6 +1,6 @@
 import { requirePermission } from "@/src/lib/auth";
 import { can } from "@/src/lib/permissions";
-import { isCrowdSecConfigured } from "@/src/lib/crowdsec/config";
+import { isCrowdSecAgent, isCrowdSecConfigured, readsCrowdSecAlerts } from "@/src/lib/crowdsec/config";
 import { crowdSecActionError } from "@/src/lib/crowdsec/api";
 import { listActiveDecisions, type ActiveDecision } from "@/src/lib/crowdsec/decisions";
 import { fetchCrowdSecMetrics } from "@/src/lib/crowdsec/lapi-client";
@@ -18,7 +18,8 @@ export default async function CrowdSecDecisionsPage({ searchParams }: { searchPa
   let decisions: ActiveDecision[] = [];
   let byOrigin: Record<string, number> | null = null;
   let error: string | null = null;
-  if (configured) {
+  // A satellite reads them from the central node only with a machine account of its own.
+  if (readsCrowdSecAlerts()) {
     try {
       const [list, metrics] = await Promise.all([listActiveDecisions({ origin: origin || undefined }), fetchCrowdSecMetrics().catch(() => null)]);
       decisions = list;
@@ -34,7 +35,8 @@ export default async function CrowdSecDecisionsPage({ searchParams }: { searchPa
       decisions={decisions}
       byOrigin={byOrigin}
       error={error}
-      canWrite={can(access, "crowdsec:write")}
+      // Decisions are changed on the central node only.
+      canWrite={can(access, "crowdsec:write") && !isCrowdSecAgent()}
       canOpenSecurity={can(access, "waf:read")}
     />
   );

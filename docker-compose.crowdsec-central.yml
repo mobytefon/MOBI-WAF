@@ -1,0 +1,42 @@
+# Centralised CrowdSec, the central node (documentation/crowdsec-central.md).
+# An override of docker-compose.crowdsec.yml on the node that runs CrowdSec's
+# local API and database for every node; it changes nothing unless you name
+# it, after docker-compose.crowdsec.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.crowdsec.yml \
+#     -f docker-compose.crowdsec-central.yml up -d --build
+#
+# (or COMPOSE_FILE=docker-compose.yml:docker-compose.crowdsec.yml:docker-compose.crowdsec-central.yml
+# in .env). The satellite nodes run docker-compose.crowdsec-agent.yml instead
+# of docker-compose.crowdsec.yml. Needs in .env, besides the variables of
+# docker-compose.crowdsec.yml:
+#
+#   CROWDSEC_LAPI_BIND=10.0.0.11    this node's private address
+#   CROWDSEC_AGENT_MACHINES="waf-node2:<password> waf-node3:<password>"
+#                                   the satellites' log processors
+#                                   (CROWDSEC_AGENT_ID:CROWDSEC_AGENT_PASSWORD
+#                                   of each satellite)
+#   CROWDSEC_EXTRA_BOUNCERS="caddy-node2:<key> caddy-node3:<key>"
+#                                   the satellites' Caddy bouncers (any name,
+#                                   and the CROWDSEC_BOUNCER_KEY of each
+#                                   satellite)
+#
+# Passwords and keys: letters and digits only (openssl rand -hex 32).
+#
+# Publishes the local API (8080) on that address only. Allow only the
+# satellites' addresses to reach it (firewall; with rootless Docker, ufw rules
+# apply to published ports); the traffic is not encrypted, so keep it on a
+# private network. Metrics (6060) and the database stay unpublished.
+#
+# Machines are registered again on every start (a changed password takes
+# effect); a bouncer is registered once, on the first start that lists it. To
+# change a satellite's bouncer key, delete it (docker compose exec crowdsec
+# cscli bouncers delete caddy-node2) and restart crowdsec.
+
+services:
+  crowdsec:
+    ports:
+      - "${CROWDSEC_LAPI_BIND:?ERROR - CROWDSEC_LAPI_BIND is required}:8080:8080"
+    environment:
+      CROWDSEC_AGENT_MACHINES: ${CROWDSEC_AGENT_MACHINES:?ERROR - CROWDSEC_AGENT_MACHINES is required}
+      CROWDSEC_EXTRA_BOUNCERS: ${CROWDSEC_EXTRA_BOUNCERS:?ERROR - CROWDSEC_EXTRA_BOUNCERS is required}

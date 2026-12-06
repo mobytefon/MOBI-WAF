@@ -91,6 +91,8 @@ describe('docker-compose.crowdsec.yml', () => {
     expect(crowdsec).toContain('PARSERS: crowdsecurity/geoip-enrich');
     expect(crowdsec).toContain('CROWDSEC_MACHINE_ID: ingressi-web');
     expect(web).toContain('CROWDSEC_MACHINE_ID: ingressi-web');
+    // Loopback, which a NO_PROXY list has, not the image's 0.0.0.0.
+    expect(crowdsec).toContain('LOCAL_API_URL: http://127.0.0.1:8080');
     expect(crowdsec).toContain('init: true');
     expect(crowdsec).toMatch(/\n {6}test: \["CMD", "cscli", "lapi", "status"\]/);
     expect(crowdsec).toMatch(/\n {6}crowdsec-db:\n {8}condition: service_healthy/);
@@ -165,7 +167,7 @@ describe('docker/crowdsec image', () => {
     expect(entrypoint).toContain('lapi status');
     expect(entrypoint).toMatch(/machines add "\$machine" \\\n\s+--password "\$CROWDSEC_MACHINE_PASSWORD" -f \/dev\/null --force/);
     expect(entrypoint).toContain('exec /usr/local/bin/ingressi-sync.sh');
-    expect(entrypoint).toMatch(/\nbootstrap &\n/);
+    expect(entrypoint).toMatch(/\n\s*bootstrap &\n/);
     expect(entrypoint.trimEnd().split('\n').at(-1)).toBe('exec /bin/bash /docker_start.sh "$@"');
   });
 

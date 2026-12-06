@@ -108,10 +108,11 @@ The CrowdSec endpoints answer `404` with `CROWDSEC_NOT_CONFIGURED` when the over
 | `CROWDSEC_METRICS_URL` | CrowdSec Prometheus endpoint (active decision counts) | None (the overlay sets `http://crowdsec:6060/metrics`) |
 | `CROWDSEC_MACHINE_ID` / `CROWDSEC_MACHINE_PASSWORD` | The dashboard's machine account (alerts, decisions) | `ingressi-web` / None |
 | `CROWDSEC_MANAGED_DIR` | Directory shared with the `crowdsec` container for whitelists | None (the overlay sets `/crowdsec-managed`) |
+| `CROWDSEC_ROLE` | `agent` on a satellite of a [centralised CrowdSec](crowdsec-central.md): the local API is the central node's, checked with the bouncer key only | `central` (`docker-compose.crowdsec-agent.yml` sets `agent`) |
 
 ## Limits
 
 - **After every configuration apply, there is a short window before the bouncer blocks again.** Each apply re-creates the bouncer in Caddy. It allows requests until its first pull is done, a few seconds including the community blocklist. The WAF and every other protection keep working meanwhile.
 - **Captcha decisions are served as a 403.** The bouncer has no captcha page.
 - **The overlay serves one web node.** Only `web` gets the CrowdSec settings and the shared volume. In high availability, add them to the other web nodes too, or the whitelists are written only while `web` leads.
-- **Instances share settings, not CrowdSec.** Instance sync copies the CrowdSec settings and host modes to slaves. A slave uses the bouncer only if its own environment configures CrowdSec.
+- **Instances share settings, not CrowdSec.** Instance sync copies the CrowdSec settings and host modes to slaves. A slave uses the bouncer only if its own environment configures CrowdSec. To run one CrowdSec for several nodes, with the alerts, decisions and whitelists managed on the master, see [Centralised CrowdSec](crowdsec-central.md).

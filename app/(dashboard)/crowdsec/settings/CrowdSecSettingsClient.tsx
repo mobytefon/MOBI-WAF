@@ -11,7 +11,9 @@ import { SectionCard } from "@/components/ui/SectionCard";
 import { StatusDot } from "@/components/ui/StatusDot";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import type { CrowdSecRole } from "@/src/lib/crowdsec/config";
 import type { CrowdSecHostUse } from "@/src/lib/crowdsec/dashboard";
+import type { CrowdSecNode } from "@/src/lib/crowdsec/nodes";
 import type { CrowdSecSettings } from "@/src/lib/crowdsec/settings";
 import type { ManagedStatus } from "@/src/lib/crowdsec/managed-sync";
 import { saveCrowdSecSettingsAction } from "../actions";
@@ -19,32 +21,36 @@ import { CrowdSecShell } from "../CrowdSecShell";
 import { formatWhen } from "../format";
 
 const MODE_LABEL = { inherit: "Global setting", on: "On", off: "Off" } as const;
+const KIND_LABEL = { log_processor: "Log processor", bouncer: "Bouncer" } as const;
+const STATE_DOT = { ok: { tone: "ok", label: "Connected" }, stale: { tone: "warn", label: "Late" }, offline: { tone: "bad", label: "Offline" } } as const;
 
 export type CrowdSecSettingsProps = {
   configured: boolean;
   lapiUrl: string | null;
+  /** "agent" on a satellite node: the local API is the central node's. */
+  role: CrowdSecRole;
+  /** Log processors and bouncers known to the local API (central node). */
+  nodes: CrowdSecNode[];
   settings: CrowdSecSettings;
   hosts: CrowdSecHostUse[];
   accessLog: { enabled: boolean; json: boolean };
   lapi: { ok: true } | { ok: false; error: string } | null;
+  /** On a satellite: its read-only machine account on the central local API, or null without one. */
+  centralSignIn: { ok: true } | { ok: false; error: string } | null;
   snapshot: ManagedStatus["snapshot"];
+  /** The snapshot is recent: the crowdsec container's watcher runs. */
+  snapshotFresh: boolean;
   canWrite: boolean;
   canOpenSecurity: boolean;
   canEditHosts: boolean;
 };
-
-type BouncerRow = { name?: string; last_pull?: string; ip_address?: string; type?: string; version?: string };
-
-function bouncersOf(snapshot: ManagedStatus["snapshot"]): BouncerRow[] {
-  return Array.isArray(snapshot?.bouncers) ? (snapshot.bouncers as BouncerRow[]) : [];
-}
 
 function collectionsOf(snapshot: ManagedStatus["snapshot"]): { name: string; status?: string; version?: string }[] {
   const hub = snapshot?.hub as { collections?: { name: string; status?: string; local_version?: string; version?: string }[] } | undefined;
   return (hub?.collections ?? []).map((item) => ({ name: item.name, status: item.status, version: item.local_version ?? item.version }));
 }
 
-export default function CrowdSecSettingsClient({ configured, lapiUrl, settings, hosts, accessLog, lapi, snapshot, canWrite, canOpenSecurity, canEditHosts }: CrowdSecSettingsProps) {
+export default function CrowdSecSettingsClient({ configured, lapiUrl, role, nodes, settings, hosts, accessLog, lapi, centralSignIn, snapshot, snapshotFresh, canWrite, canOpenSecurity, canEditHosts }: CrowdSecSettingsProps) {
   const router = useRouter();
   const [form, setForm] = useState<CrowdSecSettings>(settings);
   const [pending, start] = useTransition();
@@ -57,7 +63,6 @@ export default function CrowdSecSettingsClient({ configured, lapiUrl, settings, 
         router.refresh();
       } else toast.error(result.error);
     });
-  const bouncers = bouncersOf(snapshot);
   const collections = collectionsOf(snapshot);
   const enabledHosts = hosts.filter((host) => host.enabled);
 
@@ -118,9 +123,9 @@ export default function CrowdSecSettingsClient({ configured, lapiUrl, settings, 
       </SectionCard>
       <SectionCard title="Connection" headingLevel={2} padded>
         <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-[13px]">
-          <dt className="text-muted-foreground">Local API</dt>
+          <dt className="text-muted-foreground">{role === "agent" ? "Central local API" : "Local API"}</dt>
           <dd className="num">{lapiUrl ?? "not configured"}</dd>
-          <dt className="text-muted-foreground">Dashboard sign-in</dt>
+          <dt className="text-muted-foreground">{role === "agent" ? "Bouncer key" : "Dashboard sign-in"}</dt>
           <dd>
             {lapi === null ? (
               <StatusDot tone="off" label="Not configured" />
@@ -130,15 +135,28 @@ export default function CrowdSecSettingsClient({ configured, lapiUrl, settings, 
               <StatusDot tone="bad" label={lapi.error} />
             )}
           </dd>
-          {bouncers.map((bouncer) => (
-            <div key={bouncer.name} className="contents">
-              <dt className="text-muted-foreground">Bouncer {bouncer.name}</dt>
-              <dd className="num">
-                {bouncer.last_pull ? `last pull ${formatWhen(bouncer.last_pull)}` : "never pulled"}
-                {bouncer.version ? ` · ${bouncer.version}` : ""}
+          {role === "agent" && (
+            <>
+              <dt className="text-muted-foreground">Dashboard sign-in</dt>
+              <dd>
+                {centralSignIn === null ? (
+                  <StatusDot tone="off" label="No machine account: alerts and decisions are on the central node only" />
+                ) : centralSignIn.ok ? (
+                  <StatusDot tone="ok" label="Connected, read-only" />
+                ) : (
+                  <StatusDot tone="bad" label={centralSignIn.error} />
+                )}
               </dd>
-            </div>
-          ))}
+              <dt className="text-muted-foreground">Log processor</dt>
+              <dd>
+                {snapshotFresh ? (
+                  <StatusDot tone="ok" label="Running, sending alerts to the central node" />
+                ) : (
+                  <StatusDot tone="bad" label="No status from the crowdsec container" />
+                )}
+              </dd>
+            </>
+          )}
           {snapshot?.at && (
             <>
               <dt className="text-muted-foreground">Status from CrowdSec</dt>
@@ -146,6 +164,46 @@ export default function CrowdSecSettingsClient({ configured, lapiUrl, settings, 
             </>
           )}
         </dl>
+        {nodes.length > 0 && (
+          <div className="mt-4">
+            <h3 className="mb-1 text-[13px] font-semibold">
+              Nodes{" "}
+              <span className="num font-normal text-muted-foreground">
+                {nodes.filter((node) => node.state === "ok").length} / {nodes.length} connected
+              </span>
+            </h3>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Address</TableHead>
+                  <TableHead>Version</TableHead>
+                  <TableHead>Last seen</TableHead>
+                  <TableHead>State</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {nodes.map((node) => (
+                  <TableRow key={`${node.kind}:${node.name}`}>
+                    <TableCell className="num">{node.name}</TableCell>
+                    <TableCell>{KIND_LABEL[node.kind]}</TableCell>
+                    <TableCell className="num">{node.address ?? "—"}</TableCell>
+                    <TableCell className="num">{node.version ?? "—"}</TableCell>
+                    <TableCell className="num">{formatWhen(node.lastSeen)}</TableCell>
+                    <TableCell title={node.reason ?? undefined}>
+                      <StatusDot tone={STATE_DOT[node.state].tone} label={STATE_DOT[node.state].label} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Log processors send alerts and heartbeats; bouncers pull decisions every pull interval. From CrowdSec&apos;s status of{" "}
+              <span className="num">{formatWhen(snapshot?.at)}</span>.
+            </p>
+          </div>
+        )}
         {collections.length > 0 && (
           <div className="mt-4">
             <h3 className="mb-1 text-[13px] font-semibold">Installed collections</h3>
