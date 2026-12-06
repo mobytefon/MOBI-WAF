@@ -142,10 +142,18 @@ export async function recordAppliedSync(applied: AppliedSync): Promise<void> {
   }
 }
 
+/**
+ * MOBI-WAF: groups a slave always takes from its master, whatever it stores
+ * under its own key (src/lib/crowdsec/fleet.ts): a value left from before it
+ * became a slave overrides nothing.
+ */
+const NEVER_OVERRIDDEN_SETTINGS: ReadonlySet<string> = new Set(["crowdsec_whitelists"]);
+
 /** The settings groups this slave overrides with a value of its own (see getEffectiveSetting). */
 async function overriddenSettings(): Promise<string[]> {
   const overridden: string[] = [];
   for (const key of SYNC_FINGERPRINT_SETTING_KEYS) {
+    if (NEVER_OVERRIDDEN_SETTINGS.has(key)) continue;
     if ((await getSetting<unknown>(key)) !== null) overridden.push(key);
   }
   return overridden;

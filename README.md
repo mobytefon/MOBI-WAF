@@ -477,9 +477,8 @@ COMPOSE_PROFILES=clickhouse
 # ClickHouse: giống nhau ở mọi node
 CLICKHOUSE_PASSWORD=<CLICKHOUSE_PASSWORD chung>
 CLICKHOUSE_IMAGE=clickhouse/clickhouse-server:26.10.4-alpine
-# Phân tích tập trung: địa chỉ ClickHouse của các node vệ tinh
-CH_SHARD2_HOST=10.0.0.12
-CH_SHARD3_HOST=10.0.0.13
+# Phân tích tập trung: địa chỉ ClickHouse của các node vệ tinh (bao nhiêu node cũng được, cách nhau bằng dấu cách)
+CH_SHARD_HOSTS="10.0.0.12 10.0.0.13"
 
 # CrowdSec của node trung tâm
 CROWDSEC_BOUNCER_KEY=<node1 CROWDSEC_BOUNCER_KEY>
@@ -617,10 +616,10 @@ Thử toàn chuỗi: gửi một loạt request quét đường dẫn không t�
 - **Node vệ tinh thứ tư** (`10.0.0.14`):
   1. Chuẩn bị node theo [mục 3](#chuan-bi), [mục 4](#ma-nguon) và [6.5](#cum) (`CROWDSEC_AGENT_ID=waf-node4`, `CLICKHOUSE_SHARD_BIND=10.0.0.14`).
   2. Trên node trung tâm, thêm cặp `waf-node4:<mật khẩu>` vào `CROWDSEC_AGENT_MACHINES` và `caddy-node4:<khoá>` vào `CROWDSEC_EXTRA_BOUNCERS`.
-  3. Thêm một khối `<shard>` có `CH_SHARD4_HOST` vào `docker/clickhouse/cluster/remote-servers.xml`. Thêm `CH_SHARD4_HOST: ${CH_SHARD4_HOST:?…}` vào `docker-compose.clickhouse-central.yml`, và `CH_SHARD4_HOST=10.0.0.14` vào `.env`.
+  3. Thêm `10.0.0.14` vào `CH_SHARD_HOSTS` trong `.env` của node trung tâm (`CH_SHARD_HOSTS="10.0.0.12 10.0.0.13 10.0.0.14"`). Không sửa file nào của repo: ClickHouse dựng lại cụm `waf_cluster` từ biến này mỗi lần khởi động.
   4. Chạy `docker compose up -d` trên node trung tâm.
   5. Thêm replica ở **Fleet → Instance sync**, và mở tường lửa như [6.6](#cum-firewall).
-- **Bớt node**: gỡ replica khỏi Instance sync. Xoá các cặp tương ứng khỏi hai biến CrowdSec, rồi chạy `docker compose exec crowdsec cscli machines delete waf-node3` và `cscli bouncers delete caddy-node3`. Gỡ shard khỏi `remote-servers.xml` và overlay, rồi chạy `docker compose up -d` trên node trung tâm.
+- **Bớt node**: gỡ replica khỏi Instance sync. Xoá các cặp tương ứng khỏi hai biến CrowdSec, rồi chạy `docker compose exec crowdsec cscli machines delete waf-node3` và `cscli bouncers delete caddy-node3`. Gỡ địa chỉ của node đó khỏi `CH_SHARD_HOSTS`, rồi chạy `docker compose up -d` trên node trung tâm.
 
 Chi tiết: [documentation/clickhouse-cluster.md](documentation/clickhouse-cluster.md), [documentation/crowdsec-central.md](documentation/crowdsec-central.md).
 
@@ -686,7 +685,7 @@ Chi tiết: [documentation/clickhouse-cluster.md](documentation/clickhouse-clust
 | `CLICKHOUSE_URL` | | `http://clickhouse:8123` | Địa chỉ web dùng để gọi ClickHouse |
 | `CLICKHOUSE_RETENTION_DAYS` | | `30` | Số ngày lưu dữ liệu (TTL) |
 | `CLICKHOUSE_IMAGE` | Khuyến nghị trong cụm | `clickhouse/clickhouse-server:latest-alpine` | Tag image ClickHouse; chỉ được overlay cụm đọc. Đặt tag cố định giống nhau ở mọi node |
-| `CH_SHARD2_HOST`, `CH_SHARD3_HOST` | ⚙️ `clickhouse-central` | — | Địa chỉ riêng của ClickHouse trên node vệ tinh |
+| `CH_SHARD_HOSTS` | ⚙️ `clickhouse-central` | — | Địa chỉ riêng của ClickHouse trên **các node khác** (không gồm node trung tâm), cách nhau bằng dấu cách hoặc dấu phẩy, mỗi địa chỉ có thể kèm `:cổng` (mặc định 9000). Cặp cũ `CH_SHARD2_HOST`, `CH_SHARD3_HOST` vẫn được đọc khi biến này để trống |
 | `CLICKHOUSE_SHARD_BIND` | ⚙️ `clickhouse-shard` | — | Địa chỉ riêng của node vệ tinh, nơi publish cổng 9000 |
 
 ### 7.6. GeoIP

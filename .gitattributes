@@ -1,0 +1,2 @@
+# MOBI-WAF: shell scripts bind-mounted into containers run as they are checked out.
+docker/clickhouse/cluster/*.sh text eol=lf

@@ -15,7 +15,7 @@ For building and shipping the images, `.env`, the access log and the firewall, s
 - The same ClickHouse version on every node: set `CLICKHOUSE_IMAGE` (read by both overlays) to the same pinned tag everywhere, e.g. `CLICKHOUSE_IMAGE=clickhouse/clickhouse-server:26.10.4-alpine`, rather than the default `latest-alpine`.
 - A private network between the nodes: the central node reaches the other nodes' ClickHouse native port, TCP 9000, unencrypted.
 
-## Setting it up (three nodes)
+## Setting it up (example: three nodes)
 
 Example addresses: node 1 (central) `10.0.0.11`, node 2 `10.0.0.12`, node 3 `10.0.0.13`.
 
@@ -40,13 +40,14 @@ The nodes can start in any order: the central node creates its Distributed table
 
 ```env
 COMPOSE_FILE=docker-compose.yml:docker-compose.clickhouse-central.yml
-CH_SHARD2_HOST=10.0.0.12
-CH_SHARD3_HOST=10.0.0.13
+CH_SHARD_HOSTS="10.0.0.12 10.0.0.13"
 ```
 
-`docker compose up -d` mounts `docker/clickhouse/cluster/remote-servers.xml` (the cluster `waf_cluster`: this server plus the two hosts above, credentials from the container's environment) and sets `CLICKHOUSE_CLUSTER=waf_cluster` for the web container. At start-up the web container creates the Distributed tables, and re-creates them at every start so they follow the local tables' columns after an upgrade.
+`CH_SHARD_HOSTS` lists the **other** nodes' private addresses, separated by spaces or commas, each with an optional `:port` (default 9000; IPv6 as `[address]` or `[address]:port`). Never list the central node itself: it is always the first shard, and listing it again would count its events twice.
 
-For a different number of nodes, add or remove `<shard>` blocks in `remote-servers.xml` and the matching `CH_SHARD<N>_HOST` lines in `docker-compose.clickhouse-central.yml`.
+`docker compose up -d` starts ClickHouse through `docker/clickhouse/cluster/entrypoint.sh`, which writes the cluster `waf_cluster` (this server, then one shard per address, credentials from the container's environment) into ClickHouse's `config.d` at every start, and sets `CLICKHOUSE_CLUSTER=waf_cluster` for the web container. ClickHouse does not start when `CH_SHARD_HOSTS` is empty or holds something that is not an address (`docker compose logs clickhouse` says which). At start-up the web container creates the Distributed tables, and re-creates them at every start so they follow the local tables' columns after an upgrade.
+
+For a different number of nodes, list them in `CH_SHARD_HOSTS` (two nodes: `CH_SHARD_HOSTS=10.0.0.12`) and run `docker compose up -d` on the central node; no file of the repository changes, so every node stays on the same commit. Releases before this one read a fixed pair, `CH_SHARD2_HOST` and `CH_SHARD3_HOST`; they still work while `CH_SHARD_HOSTS` is unset.
 
 Other overlays can be listed in `COMPOSE_FILE` too, separated by `:`.
 
