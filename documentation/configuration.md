@@ -4,7 +4,9 @@ The web container is configured with environment variables. Copy `.env.example` 
 
 ## Container time zone
 
-The deployment services use `TZ=Asia/Ho_Chi_Minh` (UTC+7). The Docker host supplies `/usr/share/zoneinfo`, `/etc/localtime`, and `/etc/timezone` through read-only mounts. Before starting the stack, make sure those paths exist on the Linux host and that both host time zone files use `Asia/Ho_Chi_Minh`. On distributions that omit `/etc/timezone`, create it as a text file containing `Asia/Ho_Chi_Minh` before running Compose.
+The deployment services use `TZ=Asia/Ho_Chi_Minh` (UTC+7). The Docker host supplies `/usr/share/zoneinfo` and `/etc/localtime` through read-only mounts: the zoneinfo database lets every image resolve `TZ` (several images ship without tzdata, and Go programs such as Caddy and CrowdSec fall back to UTC without it), and `/etc/localtime` covers programs that ignore `TZ`. Before starting the stack, set the Linux host's time zone to `Asia/Ho_Chi_Minh` (`sudo timedatectl set-timezone Asia/Ho_Chi_Minh`) so that `/etc/localtime` agrees with `TZ`.
+
+`/etc/timezone` is not mounted: it is a deprecated Debian file that many distributions (RHEL, Rocky, Alpine, newer Debian) do not have, and Docker would create a directory in its place on the host (or, under rootless Docker, fail to start the container).
 
 ## Environment variables
 

@@ -63,7 +63,6 @@ services:
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
       - ${CADDY_LOGS_DIR:-caddy-logs}:/var/log/caddy:ro
       # Configuration, hub items and the central API credentials.
       - crowdsec-config:/etc/crowdsec

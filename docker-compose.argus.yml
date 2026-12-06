@@ -79,7 +79,6 @@ services:
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
       - ${ARGUS_MODEL_DIR:?ERROR - ARGUS_MODEL_DIR is required}:/model:ro
       - argus-run:/run/argus
     cpus: ${ARGUS_CPUS:-2}

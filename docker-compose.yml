@@ -128,7 +128,6 @@ services:
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
       - caddy-manager-data:/app/data
       - geoip-data:/usr/share/GeoIP:ro,z
       # Read-write: waf-log-parser truncates waf-audit.log after ingesting it,
@@ -211,7 +210,6 @@ services:
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
       - caddy-data:/data
       - caddy-config:/config
       # Admin API unix socket, shared with the web container (CADDY_ADMIN_SOCKET).
@@ -274,7 +272,6 @@ services:
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
       # Rootless Docker: set DOCKER_SOCKET=/run/user/<uid>/docker.sock in .env.
       - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro
     # SELinux hosts (Fedora, RHEL, CoreOS) refuse a confined container the
@@ -316,7 +313,6 @@ services:
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
       - caddy-manager-data:/data
       - .:/compose:ro
     depends_on:
@@ -352,7 +348,6 @@ services:
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
       - clickhouse-data:/var/lib/clickhouse
       # Mount only our single override file, not the whole config.d directory.
       # Bind-mounting the directory would shadow the image's docker_related_config.xml
@@ -393,7 +388,6 @@ services:
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
       - geoip-data:/usr/share/GeoIP:z
     networks:
       - caddy-network

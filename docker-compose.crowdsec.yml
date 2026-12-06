@@ -74,7 +74,6 @@ services:
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
       - ${CADDY_LOGS_DIR:-caddy-logs}:/var/log/caddy:ro
       # Configuration and hub items, local machine credentials, the CAPI
       # registration and the applied whitelists.
@@ -112,7 +111,6 @@ services:
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - /etc/localtime:/etc/localtime:ro
-      - /etc/timezone:/etc/timezone:ro
       - crowdsec-db-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U crowdsec -d crowdsec"]

@@ -102,7 +102,6 @@ describe('docker-compose.crowdsec.yml', () => {
     expect(list(crowdsec, 'volumes')).toEqual([
       '/usr/share/zoneinfo:/usr/share/zoneinfo:ro',
       '/etc/localtime:/etc/localtime:ro',
-      '/etc/timezone:/etc/timezone:ro',
       '${CADDY_LOGS_DIR:-caddy-logs}:/var/log/caddy:ro',
       'crowdsec-config:/etc/crowdsec',
       'crowdsec-data:/var/lib/crowdsec/data',
@@ -126,7 +125,6 @@ describe('docker-compose.crowdsec.yml', () => {
     expect(list(db, 'volumes')).toEqual([
       '/usr/share/zoneinfo:/usr/share/zoneinfo:ro',
       '/etc/localtime:/etc/localtime:ro',
-      '/etc/timezone:/etc/timezone:ro',
       'crowdsec-db-data:/var/lib/postgresql/data',
     ]);
     expect(list(db, 'networks')).toEqual(['crowdsec-internal']);
