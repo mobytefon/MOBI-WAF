@@ -74,13 +74,23 @@ describe('Argus ML integration', () => {
   it('runs the sidecar as the same user as caddy (0:0, rootless Docker)', () => {
     expect(service('docker-compose.yml', 'caddy')).toContain('user: "0:0"');
     expect(service('docker-compose.argus.yml', 'argus-sidecar')).toContain('user: "${ARGUS_USER:-0:0}"');
-    expect(read('docker-compose.argus.yml')).toMatch(/argus-sidecar:\$\{ARGUS_SIDECAR_VERSION:-v0\.2\.2\}/);
+    expect(read('docker-compose.argus.yml')).toMatch(/argus-sidecar:\$\{ARGUS_SIDECAR_VERSION:-v0.2.2\}/);
   });
 
   it('keeps the sidecar concurrency default equal to the mlcheck default (16)', () => {
     expect(service('docker-compose.argus.yml', 'argus-sidecar')).toContain(
       'ARGUS_MAX_CONCURRENT_RPCS: ${ARGUS_MAX_CONCURRENT_RPCS:-16}'
     );
+  });
+
+  it("passes mlcheck's settings from .env to caddy, its cap following the sidecar's", () => {
+    // In docker-compose.yml itself: the l4-port-manager recreates caddy from it
+    // (with .env), without docker-compose.argus.yml.
+    const caddy = service('docker-compose.yml', 'caddy');
+    expect(caddy).toContain(
+      'ARGUS_MAX_INFLIGHT: ${ARGUS_MAX_INFLIGHT:-${ARGUS_MAX_CONCURRENT_RPCS:-16}}'
+    );
+    expect(caddy).toContain('ARGUS_TIMEOUT_MS: ${ARGUS_TIMEOUT_MS:-50}');
   });
 
   it('documents rule sets that reach Caddy unchanged', () => {

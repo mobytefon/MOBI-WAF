@@ -113,11 +113,11 @@ After changing `ARGUS_USER` on an existing installation, the old socket belongs 
 |---|---|---|
 | `ARGUS_WORKERS` | 4 | sidecar inference threads |
 | `ARGUS_MAX_CONCURRENT_RPCS` | 16 | requests the sidecar takes at once; more are refused as busy |
-| `ARGUS_MAX_INFLIGHT` | 16 | requests Caddy sends at once; more wait 5 ms, then go on without a verdict (`overload`) |
+| `ARGUS_MAX_INFLIGHT` | `ARGUS_MAX_CONCURRENT_RPCS` (16) | requests Caddy sends at once; more wait 5 ms, then go on without a verdict (`overload`) |
 | `ARGUS_TIMEOUT_MS` | 50 | Caddy's budget per request, queueing included |
 | `ARGUS_CPUS`, `ARGUS_MEM_LIMIT` | 2, 512m | sidecar container limits |
 
-Keep `ARGUS_MAX_INFLIGHT` at or below `ARGUS_MAX_CONCURRENT_RPCS`, so extra load is shed in Caddy before it reaches the sidecar. A sidecar that refuses a request because it is busy is not counted as failing: only real failures (10 in a row) switch ML off for 5 seconds. Caddy's settings are environment variables of the `caddy` service; set them in a `docker-compose.override.yml` if you change them (list that file in `COMPOSE_FILE` too when you set `COMPOSE_FILE`; the l4-port-manager always includes it when it recreates `caddy`).
+Keep `ARGUS_MAX_INFLIGHT` at or below `ARGUS_MAX_CONCURRENT_RPCS`, so extra load is shed in Caddy before it reaches the sidecar. A sidecar that refuses a request because it is busy is not counted as failing: only real failures (10 in a row) switch ML off for 5 seconds. Set all of these in `.env`. Left unset, `ARGUS_MAX_INFLIGHT` follows `ARGUS_MAX_CONCURRENT_RPCS`, so lowering the sidecar's cap lowers Caddy's too. `ARGUS_MAX_INFLIGHT` and `ARGUS_TIMEOUT_MS` are environment variables of the `caddy` service and take effect when `caddy` is recreated (`docker compose up -d caddy`). The other mlcheck settings (`ARGUS_QUEUE_WAIT_MS`, `ARGUS_CIRCUIT_FAILS`, `ARGUS_CIRCUIT_COOLDOWN_MS`, `ARGUS_METRICS_INTERVAL_S`; see the coraza-mlcheck README) go in a `docker-compose.override.yml` under `caddy`'s `environment` (list that file in `COMPOSE_FILE` too when you set `COMPOSE_FILE`; the l4-port-manager always includes it when it recreates `caddy`).
 
 The sidecar logs every check (`ARGUS_LOG_REQUESTS=all`, the default; `attack` keeps only attack verdicts, `off` none):
 

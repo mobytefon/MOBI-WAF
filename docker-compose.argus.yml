@@ -41,8 +41,8 @@
 # is already in docker-compose.yml.
 #
 # Load limits: the sidecar takes at most ARGUS_MAX_CONCURRENT_RPCS requests
-# at once. Caddy's own cap (ARGUS_MAX_INFLIGHT, default 16) must not be
-# higher; the two defaults are equal.
+# at once. Caddy's own cap (ARGUS_MAX_INFLIGHT, in docker-compose.yml) must
+# not be higher; unset, it takes this value.
 
 services:
   argus-sidecar:

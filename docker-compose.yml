@@ -201,6 +201,13 @@ services:
       # apply (CADDY_ADMIN_SOCKET), so the two must agree. To use the TCP port
       # instead, set this to 0.0.0.0:2019 and CADDY_ADMIN_SOCKET to empty.
       CADDY_ADMIN_LISTEN: ${CADDY_ADMIN_LISTEN:-unix//run/caddy-admin/admin.sock|0660}
+      # MOBI-WAF: the WAF's mlcheck action asking the Argus ML sidecar
+      # (docker-compose.argus.yml, documentation/argus-ml.md); unused without it.
+      # Requests Caddy sends at once: by default the sidecar's own cap, so
+      # lowering ARGUS_MAX_CONCURRENT_RPCS lowers both. Kept here, not in the
+      # overlay: the l4-port-manager recreates caddy from this file.
+      ARGUS_MAX_INFLIGHT: ${ARGUS_MAX_INFLIGHT:-${ARGUS_MAX_CONCURRENT_RPCS:-16}}
+      ARGUS_TIMEOUT_MS: ${ARGUS_TIMEOUT_MS:-50}
     volumes:
       - /usr/share/zoneinfo:/usr/share/zoneinfo:ro
       - /etc/localtime:/etc/localtime:ro
