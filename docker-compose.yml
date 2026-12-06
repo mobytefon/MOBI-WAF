@@ -294,6 +294,14 @@ services:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-ingressi}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+      # No proxy: ClickHouse talks to this stack only. With a proxy in Docker's
+      # client configuration, the image's entrypoint probes its first-start
+      # server through it (BusyBox wget ignores NO_PROXY), times out and never
+      # creates the database. Set, even empty, Docker does not add its own.
+      HTTP_PROXY: ""
+      HTTPS_PROXY: ""
+      http_proxy: ""
+      https_proxy: ""
     volumes:
       - clickhouse-data:/var/lib/clickhouse
       # Mount only our single override file, not the whole config.d directory.

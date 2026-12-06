@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Banner } from "@/components/ui/Banner";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/lib/utils";
+import { useCrowdSecNode } from "./CrowdSecNodeContext";
 
 const TABS = [
   { href: "/crowdsec", label: "Dashboard" },
@@ -29,6 +30,7 @@ export type CrowdSecShellProps = {
 /** The header and tabs every CrowdSec page shares, and the notice when CrowdSec is not set up. */
 export function CrowdSecShell({ title, description, actions, configured, canOpenSecurity, children }: CrowdSecShellProps) {
   const pathname = usePathname();
+  const node = useCrowdSecNode();
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
@@ -61,6 +63,15 @@ export function CrowdSecShell({ title, description, actions, configured, canOpen
           Start the stack with the CrowdSec overlay (
           <span className="num">docker compose -f docker-compose.yml -f docker-compose.crowdsec.yml up -d</span>) and set
           CROWDSEC_BOUNCER_KEY, CROWDSEC_MACHINE_PASSWORD and CROWDSEC_DB_PASSWORD in .env. See the CrowdSec documentation.
+        </Banner>
+      )}
+      {configured && node.role === "agent" && (
+        <Banner tone="info" title="CrowdSec is managed on the central node.">
+          This node&apos;s log processor sends its alerts to the central local API, and Caddy pulls the decisions from it.{" "}
+          {node.readsCentral
+            ? "The alerts and decisions here are every node's, read from the central node; ban, unban and change whitelists on the central node's dashboard."
+            : "View alerts and decisions, and change whitelists, on the central node's dashboard."}{" "}
+          Whitelists reach this node with instance sync.
         </Banner>
       )}
       {children}

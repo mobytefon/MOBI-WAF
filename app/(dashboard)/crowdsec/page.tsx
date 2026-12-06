@@ -1,6 +1,6 @@
 import { requirePermission } from "@/src/lib/auth";
 import { can } from "@/src/lib/permissions";
-import { isCrowdSecConfigured } from "@/src/lib/crowdsec/config";
+import { isCrowdSecConfigured, readsCrowdSecAlerts } from "@/src/lib/crowdsec/config";
 import { crowdSecActionError } from "@/src/lib/crowdsec/api";
 import { isCrowdSecRange, listCrowdSecHostUse, loadCrowdSecDashboard, type CrowdSecDashboard } from "@/src/lib/crowdsec/dashboard";
 import CrowdSecDashboardClient from "./CrowdSecDashboardClient";
@@ -16,7 +16,8 @@ export default async function CrowdSecDashboardPage({ searchParams }: { searchPa
   const configured = isCrowdSecConfigured();
   let dashboard: CrowdSecDashboard | null = null;
   let error: string | null = null;
-  if (configured) {
+  // A satellite reads them from the central node only with a machine account of its own.
+  if (readsCrowdSecAlerts()) {
     try {
       dashboard = await loadCrowdSecDashboard(range);
     } catch (failure) {

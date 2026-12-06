@@ -1,0 +1,100 @@
+# Centralised CrowdSec, a satellite node (documentation/crowdsec-central.md).
+# An override of docker-compose.yml, used on a satellite INSTEAD of
+# docker-compose.crowdsec.yml; it changes nothing unless you name it:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.crowdsec-agent.yml up -d --build
+#
+# (or COMPOSE_FILE=docker-compose.yml:docker-compose.crowdsec-agent.yml in
+# .env). The central node runs docker-compose.crowdsec.yml and
+# docker-compose.crowdsec-central.yml; this node's dashboard is an instance
+# sync slave of the central one. Needs in .env:
+#
+#   CROWDSEC_CENTRAL_LAPI_URL=http://10.0.0.11:8080
+#                               the central local API (CROWDSEC_LAPI_BIND there)
+#   CROWDSEC_AGENT_ID=waf-node2 this node's log processor, and its password;
+#   CROWDSEC_AGENT_PASSWORD=... the pair is listed in CROWDSEC_AGENT_MACHINES
+#                               on the central node
+#   CROWDSEC_BOUNCER_KEY=...    this node's Caddy bouncer key, listed in
+#                               CROWDSEC_EXTRA_BOUNCERS on the central node
+#
+# and optionally, for this dashboard to show every node's alerts and
+# decisions (read-only; they are changed on the central node):
+#
+#   CROWDSEC_WEB_MACHINE_PASSWORD=...
+#                               listed as ingressi-web-<CROWDSEC_AGENT_ID>:<it>
+#                               in CROWDSEC_AGENT_MACHINES on the central node
+#
+# Passwords and keys: letters and digits only (openssl rand -hex 32).
+#
+# crowdsec here is the log processor only (DISABLE_LOCAL_API): it reads
+# Caddy's access.log read-only, like on the central node, and sends its alerts
+# to the central local API, which makes the decisions. Caddy's bouncer pulls
+# the decisions from the central local API too. The whitelists edited on the
+# central dashboard reach this node through instance sync; the web service
+# writes them to the crowdsec-managed volume and the watcher in the crowdsec
+# container applies them. There is no CrowdSec database here.
+#
+# The caddy service is left as it is (the l4-port-manager recreates it with
+# docker-compose.yml and at most one extra file); the dashboard puts the
+# central URL and this node's key in the Caddy config.
+
+services:
+  crowdsec:
+    container_name: ingressi-crowdsec
+    build:
+      context: .
+      dockerfile: docker/crowdsec/Dockerfile
+    restart: unless-stopped
+    # crowdsec is not PID 1, so the watcher's SIGHUP reload finds it and
+    # exited helper processes are reaped.
+    init: true
+    environment:
+      # The same hub items as on the central node.
+      COLLECTIONS: crowdsecurity/caddy crowdsecurity/base-http-scenarios crowdsecurity/http-cve crowdsecurity/whitelist-good-actors
+      PARSERS: crowdsecurity/geoip-enrich
+      # Log processor only: no local API, no database, no registration with
+      # the central API (the central node does that).
+      DISABLE_LOCAL_API: "true"
+      DISABLE_ONLINE_API: "true"
+      LOCAL_API_URL: ${CROWDSEC_CENTRAL_LAPI_URL:?ERROR - CROWDSEC_CENTRAL_LAPI_URL is required}
+      AGENT_USERNAME: ${CROWDSEC_AGENT_ID:?ERROR - CROWDSEC_AGENT_ID is required}
+      AGENT_PASSWORD: ${CROWDSEC_AGENT_PASSWORD:?ERROR - CROWDSEC_AGENT_PASSWORD is required}
+    volumes:
+      - ${CADDY_LOGS_DIR:-caddy-logs}:/var/log/caddy:ro
+      # Configuration, hub items and the central API credentials.
+      - crowdsec-config:/etc/crowdsec
+      # Hub data files (GeoIP databases, ...).
+      - crowdsec-data:/var/lib/crowdsec/data
+      # desired/ written by web, status/ written here (ingressi-sync.sh).
+      - crowdsec-managed:/ingressi
+    # The central local API and the hub are reached through it.
+    networks:
+      - caddy-network
+    healthcheck:
+      # Signs in to the central local API with the agent's credentials.
+      test: ["CMD", "cscli", "lapi", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+  web:
+    environment:
+      # Caddy's bouncer pulls decisions from the central local API.
+      CROWDSEC_LAPI_URL: ${CROWDSEC_CENTRAL_LAPI_URL:?ERROR - CROWDSEC_CENTRAL_LAPI_URL is required}
+      CROWDSEC_BOUNCER_KEY: ${CROWDSEC_BOUNCER_KEY:?ERROR - CROWDSEC_BOUNCER_KEY is required}
+      CROWDSEC_MANAGED_DIR: /crowdsec-managed
+      # Alerts, decisions and whitelists are managed on the central node.
+      CROWDSEC_ROLE: agent
+      # Optional: a read-only machine account on the central local API, so
+      # this dashboard shows every node's alerts and decisions. Without
+      # CROWDSEC_WEB_MACHINE_PASSWORD they are on the central dashboard only.
+      CROWDSEC_MACHINE_ID: ingressi-web-${CROWDSEC_AGENT_ID:?ERROR - CROWDSEC_AGENT_ID is required}
+      CROWDSEC_MACHINE_PASSWORD: ${CROWDSEC_WEB_MACHINE_PASSWORD:-}
+    volumes:
+      - crowdsec-managed:/crowdsec-managed
+
+volumes:
+  crowdsec-config:
+  crowdsec-data:
+  crowdsec-managed:

@@ -15,6 +15,7 @@ import { readCrowdSecWhitelistState } from "../models/crowdsec-whitelists";
 import { onShutdown } from "../shutdown";
 import { getCrowdSecEnvironment } from "./config";
 import { renderWhitelists } from "./whitelist-render";
+import { isCrowdSecWhitelistReplica } from "./fleet";
 
 export const MANAGED_SYNC_INTERVAL_MS = 5_000;
 const FILE_PATTERN = /^zz-ingressi-\d+\.yaml$/;
@@ -29,7 +30,8 @@ export type ManagedStatus = {
   /** What the watcher reported for the last generation it applied. */
   result: ManagedApplyResult | null;
   /** The watcher's periodic snapshot (bouncers, machines, hub), as it wrote it. */
-  snapshot: { at?: string; bouncers?: unknown; machines?: unknown; hub?: unknown } | null;
+  /** `agent` is true when it comes from a satellite's log processor (no local API). */
+  snapshot: { at?: string; agent?: boolean; bouncers?: unknown; machines?: unknown; hub?: unknown } | null;
 };
 
 function managedDir(): string | null {
@@ -96,11 +98,14 @@ type SyncState = { interval: ReturnType<typeof setInterval> | null; running: boo
 const store = globalThis as typeof globalThis & { __ingressiCrowdSecManagedSync?: SyncState };
 const state = (store.__ingressiCrowdSecManagedSync ??= { interval: null, running: false });
 
-async function tick(): Promise<void> {
+async function tick(first = false): Promise<void> {
   if (state.running) return;
   state.running = true;
   try {
-    const generation = await syncManagedWhitelists();
+    // A slave's generations are its master's: one written here before the
+    // node became a slave may have the same number, so the first write after
+    // a start does not compare.
+    const generation = await syncManagedWhitelists(first && (await isCrowdSecWhitelistReplica()));
     if (generation !== null) console.log(`[crowdsec] Whitelists generation ${generation} handed to CrowdSec`);
   } catch (error) {
     console.error("[crowdsec] Writing the managed whitelists failed:", error instanceof Error ? error.name : typeof error);
@@ -113,7 +118,7 @@ export function startCrowdSecManagedSync(): void {
   if (state.interval || !getCrowdSecEnvironment()?.managedDir) return;
   state.interval = setInterval(() => void tick(), MANAGED_SYNC_INTERVAL_MS);
   state.interval.unref?.();
-  void tick();
+  void tick(true);
   onShutdown("stopping the CrowdSec whitelist sync", stopCrowdSecManagedSync);
 }
 

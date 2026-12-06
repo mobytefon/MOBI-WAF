@@ -94,6 +94,8 @@ export type SyncSettings = {
   response_headers?: unknown | null;
   /** CrowdSec bouncer switches (src/lib/crowdsec/settings.ts). Optional for older masters. */
   crowdsec?: unknown | null;
+  /** CrowdSec whitelists (src/lib/models/crowdsec-whitelists.ts), for the slaves' log processors. Optional for older masters. */
+  crowdsec_whitelists?: unknown | null;
   /**
    * White-label branding with its logos (ee/white-label). Replicas serve the
    * forward-auth portal and sign-in pages too. Optional for older masters.
@@ -733,7 +735,7 @@ const SYNC_SETTING_ORDER = [
  * configuration revisions (ee/fleet) or history: they always come from the
  * master's current settings, also when a stored revision is promoted.
  */
-const LIVE_SYNC_SETTINGS = ["white_label"] as const;
+const LIVE_SYNC_SETTINGS = ["white_label", "crowdsec_whitelists"] as const;
 
 async function readLiveSyncSource(): Promise<SyncSource> {
   const [certRows, caCertRows, issuedClientCertRows, accessListRows, accessEntryRows, accessRuleRows, proxyRows, l4Rows, wafExclusionRows] = await Promise.all([
@@ -769,6 +771,7 @@ async function readLiveSyncSource(): Promise<SyncSource> {
     crowdsec: await getSetting("crowdsec"),
     certificate_storage: await getSetting("certificate_storage"),
     white_label: await getSetting(WHITE_LABEL_SETTING_KEY),
+    crowdsec_whitelists: await getSetting("crowdsec_whitelists"),
   };
   return {
     settings,
@@ -1654,6 +1657,7 @@ export async function applySyncPayload(received: SyncPayload): Promise<AppliedSy
     ["crowdsec", payload.settings.crowdsec ?? null],
     ["certificate_storage", payload.settings.certificate_storage ?? null],
     [WHITE_LABEL_SETTING_KEY, payload.settings.white_label ?? null],
+    ["crowdsec_whitelists", payload.settings.crowdsec_whitelists ?? null],
     // API monetization on replicas (validated with the payload).
     [REPLICA_SETTING_KEY, payload.settings.monetization_replica ?? null],
   ];

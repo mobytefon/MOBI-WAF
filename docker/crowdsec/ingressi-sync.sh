@@ -10,7 +10,12 @@
 #   desired/collections.txt             one hub collection per line (optional)
 #
 #   status/result.json    {generation, ok, message, at} after each apply
-#   status/snapshot.json  {at, bouncers, machines, hub} every 60 seconds
+#   status/snapshot.json  {at, agent, bouncers, machines, hub} every 60 seconds
+#
+# On a satellite agent (INGRESSI_AGENT_MODE=true, set by ingressi-entrypoint.sh
+# when DISABLE_LOCAL_API is true) there is no local API: the allowlist lives in
+# the central node's database and is applied there to every node's alerts, so
+# allowlist.txt is ignored, and bouncers and machines are null in the snapshot.
 #
 # Each new generation: back up the current zz-ingressi-*.yaml, replace them
 # with the desired ones, install/remove collections by difference with the
@@ -31,6 +36,7 @@ config_file="${CONFIG_FILE:-/etc/crowdsec/config.yaml}"
 allowlist="${INGRESSI_ALLOWLIST_NAME:-ingressi}"
 poll_interval="${INGRESSI_SYNC_INTERVAL:-5}"
 snapshot_interval="${INGRESSI_SNAPSHOT_INTERVAL:-60}"
+agent_mode="${INGRESSI_AGENT_MODE:-false}"
 # Collections installed by the container's own COLLECTIONS variable are never
 # removed by the dashboard.
 base_collections=" ${COLLECTIONS:-} "
@@ -153,7 +159,7 @@ apply() {
     done
   fi
   local want_allow="" want_collections=""
-  if [ -f "$desired/allowlist.txt" ]; then
+  if [ "$agent_mode" != true ] && [ -f "$desired/allowlist.txt" ]; then
     want_allow="$work/allowlist.want"
     if ! bad="$(read_list "$desired/allowlist.txt" "$address_re" "$want_allow")"; then
       write_result "$generation" false "Refused allowlist.txt: \"$bad\" is not an IP address or CIDR range"
@@ -256,22 +262,28 @@ snapshot() {
   local dir what
   dir="$(mktemp -d)"
   for what in bouncers machines hub; do
+    # Bouncers and machines are in the central node's database.
+    if [ "$agent_mode" = true ] && [ "$what" != hub ]; then
+      echo null >"$dir/$what.json"
+      continue
+    fi
     if ! cs "$what" list -o json >"$dir/$what.json" 2>/dev/null || ! jq -e . "$dir/$what.json" >/dev/null 2>&1; then
       echo null >"$dir/$what.json"
     fi
   done
   write_json "$status/snapshot.json" --arg at "$(now)" \
+    --argjson agent "$([ "$agent_mode" = true ] && echo true || echo false)" \
     --slurpfile bouncers "$dir/bouncers.json" \
     --slurpfile machines "$dir/machines.json" \
     --slurpfile hub "$dir/hub.json" \
-    '{at: $at, bouncers: $bouncers[0], machines: $machines[0], hub: $hub[0]}' ||
+    '{at: $at, agent: $agent, bouncers: $bouncers[0], machines: $machines[0], hub: $hub[0]}' ||
     log "cannot write $status/snapshot.json"
   rm -rf "$dir"
 }
 
 mkdir -p "$status" "$state"
 chmod 0755 "$status"
-log "watching $desired/generation every ${poll_interval}s"
+log "watching $desired/generation every ${poll_interval}s$([ "$agent_mode" = true ] && echo ' (agent mode)')"
 
 last_snapshot=0
 while true; do

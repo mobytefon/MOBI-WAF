@@ -6,7 +6,8 @@
  * blocklist and other lists from banning them. They are stored in the
  * settings table (one row, small), with a generation that goes up on every
  * change; src/lib/crowdsec/managed-sync.ts hands each generation to the
- * crowdsec container.
+ * crowdsec container. On an instance sync slave (a satellite node, see
+ * src/lib/crowdsec/fleet.ts) they are the master's copy and read-only.
  */
 import { appDb } from "../db";
 import { logAuditEvent } from "../audit";
@@ -14,6 +15,7 @@ import { ApiClientError, ApiValidationError } from "../api-errors";
 import { getSetting, setSetting } from "../settings";
 import { parseAddressOrRange, rangeContains } from "../crowdsec/ip";
 import { withSettingsUpdateLock } from "../settings-update-lock";
+import { isCrowdSecWhitelistReplica, readSyncedCrowdSecWhitelists, requestCrowdSecFleetSync } from "../crowdsec/fleet";
 
 export const CROWDSEC_WHITELISTS_KEY = "crowdsec_whitelists";
 
@@ -49,7 +51,40 @@ const MAX_EXPRESSION = 2_000;
 
 const EMPTY: Stored = { nextId: 1, generation: 0, entries: [] };
 
+export const WHITELISTS_MANAGED_ON_MASTER = "CrowdSec whitelists are managed on the master instance";
+
+/** A whitelist from the master, checked again; null when it is not one this release would store. */
+function replicaEntry(entry: unknown): CrowdSecWhitelist | null {
+  if (typeof entry !== "object" || entry === null) return null;
+  const item = entry as Partial<CrowdSecWhitelist>;
+  if (!Number.isSafeInteger(item.id) || (item.id as number) < 1) return null;
+  try {
+    const normalized = normalizeWhitelistInput({ name: item.name as string, kind: item.kind as WhitelistKind, values: item.values as string[], reason: item.reason, enabled: item.enabled });
+    return {
+      id: item.id as number,
+      ...normalized,
+      createdBy: null,
+      createdAt: typeof item.createdAt === "string" ? item.createdAt : "",
+      updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** On a slave: the master's whitelists as last synced, without the ones that fail validation here. */
+async function readReplicaStored(): Promise<Stored> {
+  const stored = await readSyncedCrowdSecWhitelists<Stored>(CROWDSEC_WHITELISTS_KEY);
+  if (!stored || !Array.isArray(stored.entries)) return { ...EMPTY, entries: [] };
+  return {
+    nextId: 1,
+    generation: Number.isSafeInteger(stored.generation) ? stored.generation : 0,
+    entries: stored.entries.map(replicaEntry).filter((entry): entry is CrowdSecWhitelist => entry !== null),
+  };
+}
+
 async function readStored(): Promise<Stored> {
+  if (await isCrowdSecWhitelistReplica()) return await readReplicaStored();
   const stored = await getSetting<Stored>(CROWDSEC_WHITELISTS_KEY);
   if (!stored || !Array.isArray(stored.entries)) return { ...EMPTY, entries: [] };
   return {
@@ -140,16 +175,20 @@ function valueProblem(kind: WhitelistKind, value: string): string | null {
 
 /** Runs a change under the settings lock, in a transaction, with the generation raised. */
 async function change<T>(apply: (stored: Stored, now: string) => T): Promise<T> {
-  return await withSettingsUpdateLock(async () =>
+  if (await isCrowdSecWhitelistReplica()) throw new ApiClientError(WHITELISTS_MANAGED_ON_MASTER, 409);
+  const result = await withSettingsUpdateLock(async () =>
     await appDb.transaction(async () => {
       const stored = await readStored();
       const now = new Date().toISOString();
-      const result = apply(stored, now);
+      const changed = apply(stored, now);
       stored.generation += 1;
       await setSetting(CROWDSEC_WHITELISTS_KEY, stored);
-      return result;
+      return changed;
     })
   );
+  // The satellites' log processors get the change with the next push.
+  requestCrowdSecFleetSync();
+  return result;
 }
 
 export async function createCrowdSecWhitelist(input: CrowdSecWhitelistInput, actorUserId: number | null): Promise<CrowdSecWhitelist> {
