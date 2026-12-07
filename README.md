@@ -156,8 +156,12 @@ sudo sysctl --system
 
 # Đồng bộ giờ: analytics, cảnh báo, chứng chỉ và dữ liệu giữa các node đều phụ thuộc vào giờ
 sudo timedatectl set-ntp true
-timedatectl                             # "System clock synchronized: yes"
+# Múi giờ của host: các container chạy với TZ=Asia/Ho_Chi_Minh và dùng /etc/localtime của host
+sudo timedatectl set-timezone Asia/Ho_Chi_Minh
+timedatectl                             # "Time zone: Asia/Ho_Chi_Minh", "System clock synchronized: yes"
 ```
+
+Ubuntu Server mặc định dùng `Etc/UTC`. Nếu để nguyên, `/etc/localtime` của host lệch với `TZ` của container, nên một số chương trình ghi giờ UTC, số khác ghi giờ Việt Nam. Chi tiết: [documentation/configuration.md](documentation/configuration.md).
 
 Nếu mạng nội bộ có máy chủ NTP riêng, đặt `NTP=<máy chủ>` trong `/etc/systemd/timesyncd.conf` rồi chạy `sudo systemctl restart systemd-timesyncd`.
 
@@ -171,13 +175,22 @@ sudo ufw allow from <mạng quản trị> to any port 3000 proto tcp
 sudo ufw enable
 ```
 
-Phần quy tắc riêng cho cụm nằm ở [mục 6.5](#cum-firewall).
+Phần quy tắc riêng cho cụm nằm ở [mục 6.6](#cum-firewall).
 
 <a id="proxy"></a>
 
 ### 3.5. (Tuỳ chọn) Máy chủ ra Internet qua HTTP proxy
 
-Cần cấu hình proxy ở hai chỗ:
+Cần cấu hình proxy ở ba chỗ:
+
+- **Shell của user chạy stack** (để `git clone`, `git pull` ở [mục 4](#ma-nguon) và [8.1](#van-hanh)): thêm vào `~/.bashrc` rồi chạy `source ~/.bashrc`:
+
+  ```bash
+  export http_proxy=http://<proxy>:<port> https_proxy=http://<proxy>:<port>
+  export no_proxy=localhost,127.0.0.1,10.0.0.0/8
+  ```
+
+  Thiếu bước này, `git` báo `Could not resolve host: github.com`. Cũng có thể chỉ đặt cho git: `git config --global http.proxy http://<proxy>:<port>`.
 
 - **Daemon** (để kéo image): tạo `~/.config/systemd/user/docker.service.d/http-proxy.conf`:
 
@@ -306,7 +319,7 @@ Mở `http://<node>:3000/login` và đăng nhập bằng `ADMIN_USERNAME` / `ADM
    - **Apply to all … hosts**: bật để mọi proxy host đều dùng WAF, hoặc bật WAF riêng trong từng host.
    - **WAF rule files** (`/waf/rules`) phải liệt kê được các file của CRS. Nếu báo thiếu file, xem lại [mục 4](#ma-nguon).
 3. **Tạo proxy host**: **Proxy hosts**, tạo host mới (trang *New proxy host*, `/proxy-hosts/new`), nhập tên miền và upstream (ví dụ `http://10.0.0.50:8080`). Chứng chỉ HTTPS được cấp tự động qua ACME nếu tên miền trỏ về node và cổng 80/443 mở ra Internet. Với mạng nội bộ, dùng chứng chỉ import hoặc chỉ dùng HTTP.
-4. **Sau load balancer hoặc CDN**: khai báo **Host defaults → Trusted proxies**, để WAF và CrowdSec thấy IP thật của client.
+4. **Sau load balancer hoặc CDN**: khai báo **Host defaults → Trusted proxies**, để WAF và CrowdSec thấy IP thật của client. Chỉ ghi **đúng địa chỉ của load balancer/CDN**, không ghi cả dải mạng nội bộ: máy nào nằm trong danh sách cũng tự khai được IP client qua `X-Forwarded-For`, nên có thể né lệnh cấm hoặc khiến IP của người khác bị cấm. Không có LB/CDN thì để trống.
 
 ### 5.4. Kiểm tra WAF
 
@@ -437,6 +450,7 @@ Mỗi node vẫn chạy độc lập khi node trung tâm tạm dừng: WAF, rate
 | `CLICKHOUSE_RETENTION_DAYS`, `CLICKHOUSE_IMAGE` | Nên giống nhau |
 | `CROWDSEC_BOUNCER_KEY` | **Khác nhau** trên từng node. Khoá của node vệ tinh phải có trong `CROWDSEC_EXTRA_BOUNCERS` của node trung tâm |
 | `CROWDSEC_AGENT_ID` / `CROWDSEC_AGENT_PASSWORD` | Mỗi node vệ tinh một cặp; cặp đó phải có trong `CROWDSEC_AGENT_MACHINES` của node trung tâm |
+| `CROWDSEC_WEB_MACHINE_PASSWORD` | Mỗi node vệ tinh một mật khẩu, để trang Botnet của node đó xem được (chỉ đọc). Phải có trong `CROWDSEC_AGENT_MACHINES` của node trung tâm dưới tên `ingressi-web-<CROWDSEC_AGENT_ID>` |
 | Token Instance sync | Mỗi node vệ tinh một token; nhập cùng giá trị ở node trung tâm và ở node vệ tinh đó |
 
 ### 6.3. Sinh toàn bộ bí mật (trên một máy, một lần)
@@ -450,6 +464,7 @@ echo "node1 CROWDSEC_DB_PASSWORD    = $(openssl rand -hex 32)"
 for n in 2 3; do
   echo "node$n SESSION_SECRET          = $(openssl rand -base64 32)"
   echo "node$n CROWDSEC_AGENT_PASSWORD = $(openssl rand -hex 32)"
+  echo "node$n CROWDSEC_WEB_MACHINE_PASSWORD = $(openssl rand -hex 32)"
   echo "node$n CROWDSEC_BOUNCER_KEY    = $(openssl rand -hex 32)"
   echo "node$n Instance sync token     = $(openssl rand -hex 32)"
 done
@@ -486,15 +501,18 @@ CROWDSEC_MACHINE_PASSWORD=<node1 CROWDSEC_MACHINE_PASSWORD>
 CROWDSEC_DB_PASSWORD=<node1 CROWDSEC_DB_PASSWORD>
 # Publish local API chỉ trên địa chỉ riêng này
 CROWDSEC_LAPI_BIND=10.0.0.11
-# Log processor của node vệ tinh (id:mật khẩu) và bouncer của chúng (tên:khoá), cách nhau bằng dấu cách
-CROWDSEC_AGENT_MACHINES="waf-node2:<node2 CROWDSEC_AGENT_PASSWORD> waf-node3:<node3 CROWDSEC_AGENT_PASSWORD>"
+# Tài khoản của node vệ tinh (id:mật khẩu), cách nhau bằng dấu cách. Mỗi node vệ tinh hai tài khoản:
+#   waf-nodeN               log processor (CROWDSEC_AGENT_PASSWORD của node đó)
+#   ingressi-web-waf-nodeN  trang Botnet của node đó, chỉ đọc (CROWDSEC_WEB_MACHINE_PASSWORD của node đó)
+CROWDSEC_AGENT_MACHINES="waf-node2:<node2 CROWDSEC_AGENT_PASSWORD> ingressi-web-waf-node2:<node2 CROWDSEC_WEB_MACHINE_PASSWORD> waf-node3:<node3 CROWDSEC_AGENT_PASSWORD> ingressi-web-waf-node3:<node3 CROWDSEC_WEB_MACHINE_PASSWORD>"
+# Bouncer của node vệ tinh (tên:khoá)
 CROWDSEC_EXTRA_BOUNCERS="caddy-node2:<node2 CROWDSEC_BOUNCER_KEY> caddy-node3:<node3 CROWDSEC_BOUNCER_KEY>"
 
 # Argus
 ARGUS_MODEL_DIR=/home/dockerwaf/argus-model
 ```
 
-Chép mô hình Argus như ở [bước 5.6](#standalone) (bước 1), rồi:
+Chép mô hình Argus như ở [bước 5.6](#standalone) (bước 1). Không dùng Argus thì bỏ `:docker-compose.argus.yml` khỏi `COMPOSE_FILE` và bỏ dòng `ARGUS_MODEL_DIR`, ở mọi node. Sau đó:
 
 ```bash
 docker compose config --quiet && echo OK
@@ -529,6 +547,9 @@ CROWDSEC_CENTRAL_LAPI_URL=http://10.0.0.11:8080
 CROWDSEC_AGENT_ID=waf-node2
 CROWDSEC_AGENT_PASSWORD=<node2 CROWDSEC_AGENT_PASSWORD>
 CROWDSEC_BOUNCER_KEY=<node2 CROWDSEC_BOUNCER_KEY>
+# Trang Botnet của node này đọc cảnh báo và quyết định của cả cụm từ node trung tâm (chỉ đọc).
+# Thiếu biến này, trang Botnet ở đây không có dữ liệu.
+CROWDSEC_WEB_MACHINE_PASSWORD=<node2 CROWDSEC_WEB_MACHINE_PASSWORD>
 
 # Argus
 ARGUS_MODEL_DIR=/home/dockerwaf/argus-model
@@ -592,7 +613,8 @@ cd ~/MOBI-WAF
 docker exec -it ingressi-clickhouse clickhouse-client --user ingressi --password "<CLICKHOUSE_PASSWORD>" \
   --query "SELECT _shard_num, count() FROM analytics_cluster.traffic_events GROUP BY _shard_num ORDER BY _shard_num"
 
-# CrowdSec: thấy waf-node2, waf-node3 và bouncer caddy-node2, caddy-node3
+# CrowdSec: thấy waf-node2, waf-node3, ingressi-web-waf-node2, ingressi-web-waf-node3
+# và bouncer caddy-node2, caddy-node3
 docker compose exec crowdsec cscli machines list
 docker compose exec crowdsec cscli bouncers list
 ```
@@ -609,17 +631,29 @@ Trên dashboard node trung tâm:
 - **Fleet → Instance sync** cho thấy các replica với *Last sync* gần đây.
 - Analytics và Security events hiển thị sự kiện của cả ba node.
 
-Thử toàn chuỗi: gửi một loạt request quét đường dẫn không tồn tại tới một host trên node2. Cảnh báo sẽ hiện ở **Botnet → Alerts** của node trung tâm, và IP đó bị chặn trên cả ba node trong vòng một chu kỳ pull (mặc định 60 giây).
+Trên dashboard node vệ tinh: **Botnet** báo *read from the central node*, và các trang Alerts, Decisions hiện dữ liệu của cả cụm (chỉ đọc). Nếu trang trống, kiểm tra `CROWDSEC_WEB_MACHINE_PASSWORD` của node đó và cặp `ingressi-web-waf-nodeN` ở node trung tâm.
+
+Thử toàn chuỗi, từ một máy thử có IP riêng (không phải máy quản trị):
+
+1. **Quyết định tới mọi node**: trên node trung tâm chạy `docker compose exec crowdsec cscli decisions add --ip <IP máy thử> --duration 5m`. Trong vòng một chu kỳ pull (mặc định 60 giây), từ máy thử, mọi host đã bật Botnet protection trên cả ba node đều trả `403`. Xong thì gỡ: `cscli decisions delete --ip <IP máy thử>`.
+2. **Phát hiện ở node vệ tinh**: từ máy thử, gửi khoảng 20 request tới các đường dẫn khác nhau mà ứng dụng trả `404`, hoặc request tấn công (ví dụ `/?id=1%27%20OR%20%271%27=%271`) khi WAF đang ở **Blocking** (WAF trả `403`), tới một host trên node2. Cảnh báo `crowdsecurity/http-probing` hiện ở **Botnet → Alerts** của node trung tâm, và IP đó bị chặn trên cả ba node. Lưu ý: ứng dụng redirect (`301`/`302`/`307`) đường dẫn lạ thì không tính, và ở chế độ **Detection only** WAF không trả `403`.
 
 ### 6.10. Thêm hoặc bớt node
 
 - **Node vệ tinh thứ tư** (`10.0.0.14`):
   1. Chuẩn bị node theo [mục 3](#chuan-bi), [mục 4](#ma-nguon) và [6.5](#cum) (`CROWDSEC_AGENT_ID=waf-node4`, `CLICKHOUSE_SHARD_BIND=10.0.0.14`).
-  2. Trên node trung tâm, thêm cặp `waf-node4:<mật khẩu>` vào `CROWDSEC_AGENT_MACHINES` và `caddy-node4:<khoá>` vào `CROWDSEC_EXTRA_BOUNCERS`.
+  2. Trên node trung tâm, thêm `waf-node4:<mật khẩu>` và `ingressi-web-waf-node4:<CROWDSEC_WEB_MACHINE_PASSWORD của node4>` vào `CROWDSEC_AGENT_MACHINES`, và `caddy-node4:<khoá>` vào `CROWDSEC_EXTRA_BOUNCERS`.
   3. Thêm `10.0.0.14` vào `CH_SHARD_HOSTS` trong `.env` của node trung tâm (`CH_SHARD_HOSTS="10.0.0.12 10.0.0.13 10.0.0.14"`). Không sửa file nào của repo: ClickHouse dựng lại cụm `waf_cluster` từ biến này mỗi lần khởi động.
-  4. Chạy `docker compose up -d` trên node trung tâm.
+  4. Trên node trung tâm, chỉ tạo lại hai service dùng các biến trên:
+
+     ```bash
+     docker compose up -d --no-deps crowdsec clickhouse
+     docker compose ps        # cột CREATED của ingressi-caddy không đổi
+     ```
+
+     `caddy` không bị khởi động lại, nên traffic không gián đoạn. Trong lúc `crowdsec` khởi động lại, bouncer của Caddy vẫn chặn theo danh sách quyết định đang giữ trong bộ nhớ; analytics có thể hụt dữ liệu vài chục giây. Không dùng `docker compose up -d` không kèm tên service ở bước này: nếu `caddy` còn thay đổi chưa áp dụng (image mới build, biến `.env` của caddy đã sửa, file compose đổi sau `git pull`), lệnh đó tạo lại cả `caddy`. Muốn xem trước Compose sẽ làm gì: `docker compose --dry-run up -d`.
   5. Thêm replica ở **Fleet → Instance sync**, và mở tường lửa như [6.6](#cum-firewall).
-- **Bớt node**: gỡ replica khỏi Instance sync. Xoá các cặp tương ứng khỏi hai biến CrowdSec, rồi chạy `docker compose exec crowdsec cscli machines delete waf-node3` và `cscli bouncers delete caddy-node3`. Gỡ địa chỉ của node đó khỏi `CH_SHARD_HOSTS`, rồi chạy `docker compose up -d` trên node trung tâm.
+- **Bớt node**: gỡ replica khỏi Instance sync. Xoá các cặp tương ứng khỏi hai biến CrowdSec, rồi chạy `docker compose exec crowdsec cscli machines delete waf-node3 ingressi-web-waf-node3` và `cscli bouncers delete caddy-node3`. Gỡ địa chỉ của node đó khỏi `CH_SHARD_HOSTS`, rồi chạy `docker compose up -d --no-deps crowdsec clickhouse` trên node trung tâm (như bước 4 ở trên, không khởi động lại `caddy`).
 
 Chi tiết: [documentation/clickhouse-cluster.md](documentation/clickhouse-cluster.md), [documentation/crowdsec-central.md](documentation/crowdsec-central.md).
 
